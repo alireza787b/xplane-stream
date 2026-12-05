@@ -30,6 +30,7 @@ def smoke_test(archive, platform_dir, suffix, version):
             plugin / "LICENSE",
             plugin / "NOTICE",
             plugin / "third-party" / "MediaMTX-LICENSE",
+            plugin / "third-party" / "MediaMTX-NOTICES.txt",
             plugin / "third-party" / "ffmpeg-source" / "ffmpeg-8.1.2.tar.xz",
         )
         for path in required:
@@ -87,6 +88,8 @@ def main():
     for name in ("build-ffmpeg.sh", "fetch-dependencies.py"):
         shutil.copy2(Path(__file__).parent / name, ffmpeg_source)
     project = Path(__file__).resolve().parents[1]
+    shutil.copy2(project / "third-party" / "mediamtx-v1.22.1-NOTICES.txt",
+                 licenses / "MediaMTX-NOTICES.txt")
     for name in ("LICENSE", "NOTICE", "README.md", "CONTRIBUTING.md", "SECURITY.md"):
         shutil.copy2(project / name, plugin)
     shutil.copytree(project / "docs", plugin / "docs", dirs_exist_ok=True)

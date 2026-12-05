@@ -9,6 +9,8 @@ third-party/X-Plane-SDK-LICENSE.
 
 Binary archives include MediaMTX as an independent MIT-licensed executable.
 Its license is included as third-party/MediaMTX-LICENSE.
+The notices for the linked Go modules, Go runtime, and hls.js are included as
+third-party/MediaMTX-NOTICES.txt in binary archives.
 Upstream source and dependency licensing information:
 https://github.com/bluenviron/mediamtx/tree/v1.22.1
 https://mediamtx.org/docs/misc/license

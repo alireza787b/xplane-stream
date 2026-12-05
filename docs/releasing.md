@@ -19,7 +19,9 @@ git push origin v0.1.0-preview.2
 - For a preview, label the simulator and operating systems actually tested. Retain the prerelease marking.
 - For a stable release, finish the [simulator acceptance checks](manual-verification.md) and record results. Verify the archive in a clean environment on each supported platform.
 - For macOS, sign the executable sidecars and plugin with a Developer ID, notarize the distribution and verify Gatekeeper on a clean Mac. Update the final archive checksums after signing and notarization.
-- Review [NOTICE](../NOTICE) against the shipped binaries. Verify and include the applicable MediaMTX embedded dependency notices before public binary distribution. The upstream archive includes the main MediaMTX license, and its [licensing page](https://mediamtx.org/docs/misc/license) identifies embedded components.
+- Review [NOTICE](../NOTICE) against the shipped binaries. For a MediaMTX update, regenerate and review the embedded dependency notices from the exact binaries you intend to ship. See the [MediaMTX license page](https://mediamtx.org/docs/misc/license).
 - Publish the reviewed draft in GitHub. Put subsequent binary changes under a new version and tag.
+
+Run `python tools/update-mediamtx-notices.py` from the repository root to regenerate the MediaMTX notice bundle. Commit the regenerated notice file alongside an update to the pinned MediaMTX archives.
 
 The workflow stops at a draft. Current CI packages are unsigned.
