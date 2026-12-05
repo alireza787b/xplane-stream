@@ -21,7 +21,8 @@ using namespace stream;
 
 constexpr auto name = "X-Plane Stream";
 constexpr auto signature = "com.alireza787b.xplane-stream";
-constexpr auto copyright = "Copyright 2026 Alireza Ghaderi";
+constexpr auto copyright = "Copyright 2026";
+constexpr auto author = "Alireza Ghaderi";
 constexpr auto repository = "https://github.com/alireza787b/xplane-stream";
 constexpr auto linkedin = "https://www.linkedin.com/in/alireza787b/";
 constexpr std::array profiles{"Light", "Balanced", "Smooth", "Custom"};
@@ -96,6 +97,17 @@ void button(Rect box, const std::string& label, std::function<void()> action,
 void field(int x, int y, int width, const std::string& label, std::string& value) {
     text(x, y + 34, label, secondary);
     button({x, y, x + width, y + 26}, value, {}, false, &value);
+}
+
+void link(int x, int baseline, const std::string& label, const char* url) {
+    const int width = measure(label);
+    const bool focused = panel.focus == static_cast<int>(panel.controls.size()) &&
+                         XPLMHasKeyboardFocus(window);
+    text(x, baseline, label, focused ? white : cyan);
+    panel.controls.push_back({{x - 3, baseline - 7, x + width + 3, baseline + 14}, [url] {
+        panel.status.clear();
+        if (!openWebLink(url)) panel.status = std::string("Open in your browser: ") + url;
+    }});
 }
 
 void page(Panel::Page destination) {
@@ -199,6 +211,7 @@ void drawViews(const Snapshot& info, Rect f) {
         button({f.r - 127, f.b + 17, f.r - 100, f.b + 39}, "v", [] { ++panel.scroll; });
     }
     text(f.l + 20, f.b + 17, copyright, secondary);
+    link(f.l + 20 + measure(copyright) + 7, f.b + 17, author, linkedin);
     button({f.r - 83, f.b + 9, f.r - 20, f.b + 33}, "About", [] { page(Panel::Page::about); });
 }
 
@@ -284,33 +297,16 @@ void drawLinks(const Snapshot& info, Rect f) {
     }
 }
 
-std::string buildReport() {
-    int simulator{}, sdk{}, host{};
-    XPLMGetVersions(&simulator, &sdk, &host);
-    return std::string(name) + " " + version + "\nCommit " + revision +
-        "\nPlatform " + buildPlatform + "\nX-Plane build " + std::to_string(simulator) +
-        "\nXPLM " + std::to_string(sdk);
-}
-
 void drawAbout(Rect f) {
-    back(f, "ABOUT");
-    const int x = f.l + 20;
-    text(x, f.t - 71, std::string(name) + "  " + version);
-    text(x, f.t - 95, "Build " + std::string(revision) + "  /  Apache-2.0", secondary);
-    text(x, f.t - 124, copyright, secondary);
-    text(x, f.t - 176, "github.com/alireza787b/xplane-stream", secondary);
-    text(x, f.t - 221, "linkedin.com/in/alireza787b", secondary);
-    button({f.r - 172, f.t - 185, f.r - 20, f.t - 158}, "Copy GitHub link",
-           [] { copy(repository); });
-    button({f.r - 172, f.t - 230, f.r - 20, f.t - 203}, "Copy LinkedIn link",
-           [] { copy(linkedin); });
-    button({x, f.b + 49, x + 155, f.b + 76}, "Copy version report", [] {
-        try {
-            panel.status = copyToClipboard(buildReport()) ? "Version report copied." : "Clipboard unavailable.";
-        } catch (const std::exception&) {
-            panel.status = "Clipboard unavailable.";
-        }
-    });
+    back(f, "About");
+    const int center = (f.l + f.r) / 2;
+    const int middle = (f.b + f.t) / 2;
+    const std::string release = std::string("Version ") + version;
+    const std::string details = std::string("Build ") + revision + "  /  Apache-2.0";
+    text(center - measure(release) / 2, middle + 23, release);
+    text(center - measure(details) / 2, middle - 2, details, secondary);
+    constexpr auto label = "GitHub repository";
+    link(center - measure(label) / 2, middle - 41, label, repository);
 }
 
 void draw(XPLMWindowID self, void*) {

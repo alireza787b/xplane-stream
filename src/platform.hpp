@@ -30,4 +30,5 @@ using FrameSink = std::function<bool(std::span<const std::byte>)>;
 void captureWindow(const std::string& id, unsigned long pid, int width, int height,
                    int fps, const FrameSink& sink);
 bool copyToClipboard(const std::string& value);
+bool openWebLink(const char* httpsUrl);
 }  // namespace stream

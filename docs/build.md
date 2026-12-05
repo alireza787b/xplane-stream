@@ -1,6 +1,6 @@
 # Build and package
 
-CMake 3.22 or newer and a C++20 compiler are required. The CI matrix builds Windows x64 with Visual Studio 2022, Linux x64 with GCC, and Apple Silicon and Intel macOS with Apple Clang. Use MSVC and the Windows SDK on Windows, Xcode on macOS, and `pkg-config` plus the XCB, XCB Composite, and XCB Res development packages on Linux.
+CMake 3.22 or newer and a C++20 compiler are required. The CI matrix builds Windows x64 with Visual Studio 2022, Linux x64 with GCC, and Apple Silicon and Intel macOS with Apple Clang. Use MSVC and the Windows SDK on Windows, Xcode on macOS, and `pkg-config` plus the GLib, XCB, XCB Composite, and XCB Res development packages on Linux.
 
 ## Build the plugin
 

@@ -189,6 +189,14 @@ std::string discoveryHint() {
     return "Open or restore an X-Plane window, then refresh sources.";
 }
 
+bool openWebLink(const char* httpsUrl) {
+    @autoreleasepool {
+        NSString* address = [NSString stringWithUTF8String:httpsUrl];
+        NSURL* url = [NSURL URLWithString:address];
+        return url && [NSWorkspace.sharedWorkspace openURL:url];
+    }
+}
+
 bool copyToClipboard(const std::string& value) {
     @autoreleasepool {
         NSString *text = [[NSString alloc] initWithBytes:value.data() length:value.size()

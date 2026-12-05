@@ -24,4 +24,4 @@ Try VLC on the simulator computer first. Then confirm that the phone is on the s
 
 ## Get help
 
-In the Streams panel, choose **About → Copy version report**. Include it with your operating system, view type, and the steps that reproduce the problem. A screenshot of the plugin status can help. Remove any private paths or addresses you do not want to share before posting logs. [Open an issue](https://github.com/alireza787b/xplane-stream/issues/new/choose).
+Open **About** in the Streams panel to find the version and build code. Include them with your operating system, view type, and the steps that reproduce the problem. A screenshot of the plugin status can help. Remove any private paths or addresses you do not want to share before posting logs. [Open an issue](https://github.com/alireza787b/xplane-stream/issues/new/choose).

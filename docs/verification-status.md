@@ -8,7 +8,7 @@ Tested December 5, 2026 on Windows 11 with X-Plane 12.4.4, Vulkan, and an NVIDIA
 | Discover and capture a detached instrument | Verified with the stock Cessna Skyhawk 530 GPS. The main view and the GPS published concurrently on port 8554 at distinct paths. |
 | Play in an off-the-shelf player and a custom receiver | The Windows main view played in VLC. VLC 3.0.21 displayed the GPS on its own. FFmpeg decoded both paths independently. |
 | Match several configured full-screen visuals | Pending on a session with multiple monitors. Include a monitor left of primary, vertically stacked monitors, and mixed scaling. |
-| Configure independent streams | The simulator panel enabled both sources separately. UDP push, switching a live profile, source loss and reopening, and port recovery still need end-to-end testing against the real simulator. |
+| Configure independent streams | The simulator panel enabled both sources separately. A Windows shutdown hang in source discovery was fixed and clean shutdown was verified with the streams off. UDP push, switching a live profile, source loss and reopening, active-stream shutdown, and port recovery still need simulator testing. |
 | Package for Windows, Linux, and macOS | GitHub Actions built and packaged Windows x64, Linux x64, macOS Intel, and macOS Apple Silicon and passed synthetic H.264 RTSP tests. Live X-Plane playback on Linux and macOS and clean-install validation are pending. Native Wayland windows are currently unavailable. |
 | Publish and document | Source, the beginner guide, and real playback screenshots are public under Apache-2.0. Tag builds prepare a GitHub Release draft. Stable publication and signed and notarized macOS archives are pending. |
 

@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: Version and computer
-      description: Paste About → Copy version report, or enter your plugin, X-Plane, and operating system versions.
+      description: Enter the version and build shown in About, plus your X-Plane version and operating system.
     validations:
       required: true
   - type: textarea

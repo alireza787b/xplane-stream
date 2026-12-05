@@ -1,6 +1,7 @@
 #include "platform.hpp"
 
 #include <windows.h>
+#include <shellapi.h>
 #include <d3d11.h>
 #include <dwmapi.h>
 #include <windows.graphics.capture.interop.h>
@@ -211,6 +212,13 @@ void captureWindow(const std::string& id, unsigned long pid, int width, int heig
     } catch (const hresult_error& error) {
         throw std::runtime_error("Windows Graphics Capture failed: " + to_string(error.message()));
     }
+}
+
+bool openWebLink(const char* httpsUrl) {
+    const auto target = to_hstring(httpsUrl);
+    const auto result = ShellExecuteW(GetForegroundWindow(), L"open", target.c_str(),
+                                      nullptr, nullptr, SW_SHOWNORMAL);
+    return reinterpret_cast<INT_PTR>(result) > 32;
 }
 
 bool copyToClipboard(const std::string& value) {
