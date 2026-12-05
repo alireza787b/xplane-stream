@@ -21,7 +21,7 @@ target_link_libraries(stream_platform PUBLIC Threads::Threads)
 
 if(WIN32)
     target_sources(stream_platform PRIVATE src/platform_win.cpp)
-    target_compile_definitions(stream_platform PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00)
+    target_compile_definitions(stream_platform PUBLIC NOMINMAX _WIN32_WINNT=0x0A00)
     target_link_libraries(stream_platform PUBLIC d3d11 dxgi dwmapi windowsapp)
     set(plugin_dir win_x64)
     set(plugin_def IBM=1)
@@ -59,7 +59,7 @@ endif()
 
 find_package(OpenGL REQUIRED)
 add_library(xplane-stream MODULE src/plugin.cpp src/controller.cpp src/settings.cpp src/process.cpp)
-target_link_libraries(xplane-stream PRIVATE stream_platform OpenGL::GL)
+target_link_libraries(xplane-stream PRIVATE stream_platform)
 target_include_directories(xplane-stream PRIVATE "${XPLANE_SDK}/CHeaders/XPLM")
 target_compile_definitions(xplane-stream PRIVATE ${plugin_def} XPLM200 XPLM210 XPLM300 XPLM301 XPLM303 XPLM400)
 set_target_properties(xplane-stream PROPERTIES OUTPUT_NAME "${install_root}" PREFIX "" SUFFIX ".xpl"

@@ -7,15 +7,6 @@
 #include "XPLMProcessing.h"
 #include "XPLMUtilities.h"
 
-#ifdef _WIN32
-#include <windows.h>
-#endif
-#ifdef __APPLE__
-#include <OpenGL/gl.h>
-#else
-#include <GL/gl.h>
-#endif
-
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -68,18 +59,6 @@ struct Panel {
     std::vector<Control> controls;
 } panel;
 
-std::array<float, 4> fill{0.15f, 0.19f, 0.23f, 0.92f};
-std::array<float, 4> border{0.26f, 0.32f, 0.37f, 0.95f};
-std::array<float, 4> active{0.08f, 0.30f, 0.35f, 0.95f};
-
-void rectangle(Rect r, const std::array<float, 4>& color) {
-    glColor4fv(color.data());
-    glBegin(GL_QUADS);
-    glVertex2i(r.l, r.b); glVertex2i(r.r, r.b);
-    glVertex2i(r.r, r.t); glVertex2i(r.l, r.t);
-    glEnd();
-}
-
 int measure(const std::string& value) {
     return static_cast<int>(XPLMMeasureString(xplmFont_Proportional, value.data(),
                                               static_cast<int>(value.size())));
@@ -103,11 +82,9 @@ void button(Rect box, const std::string& label, std::function<void()> action,
             bool accent = false, std::string* edit = nullptr) {
     const auto index = static_cast<int>(panel.controls.size());
     const bool focused = panel.focus == index && XPLMHasKeyboardFocus(window);
-    XPLMSetGraphicsState(0, 0, 0, 0, 1, 0, 0);
-    rectangle(box, focused ? std::array<float, 4>{0.38f, 0.81f, 0.91f, 1.0f} : border);
-    rectangle({box.l + 1, box.b + 1, box.r - 1, box.t - 1}, accent ? active : fill);
+    XPLMDrawTranslucentDarkBox(box.l, box.t, box.r, box.b);
     const int offset = edit ? 8 : std::max(5, (box.r - box.l - measure(label)) / 2);
-    text(box.l + offset, (box.t + box.b) / 2 - 4, label, white, box.r - box.l - offset - 5);
+    text(box.l + offset, (box.t + box.b) / 2 - 4, label, focused || accent ? cyan : white, box.r - box.l - offset - 5);
     panel.controls.push_back({box, std::move(action), edit});
 }
 
@@ -192,10 +169,7 @@ void drawViews(const Snapshot& info, Rect f) {
     for (int i = panel.scroll; i < static_cast<int>(info.rows.size()) && i < panel.scroll + visible; ++i) {
         const auto row = info.rows[i];
         const int y = f.t - 99 - (i - panel.scroll) * 55;
-        XPLMSetGraphicsState(0, 0, 0, 0, 1, 0, 0);
-        rectangle({f.l + 20, y, f.r - 20, y + 48}, {0.09f, 0.12f, 0.15f, 0.88f});
-        rectangle({f.l + 20, y, f.l + 23, y + 48}, row.live ?
-                  std::array<float, 4>{green[0], green[1], green[2], 1.0f} : border);
+        XPLMDrawTranslucentDarkBox(f.l + 20, y + 48, f.r - 20, y);
         text(f.l + 32, y + 29, row.label, white, f.r - f.l - 370);
         text(f.l + 32, y + 11, std::to_string(row.window.bounds.width) + " x " +
             std::to_string(row.window.bounds.height) + "  |  " + row.status,
@@ -446,8 +420,8 @@ PLUGIN_API int XPluginEnable() {
         std::array<char, 2048> pluginPath{}, simPath{};
         XPLMGetPluginInfo(XPLMGetMyID(), nullptr, pluginPath.data(), nullptr, nullptr);
         XPLMGetSystemPath(simPath.data());
-        const auto pluginRoot = std::filesystem::u8path(pluginPath.data()).parent_path().parent_path();
-        const auto prefs = std::filesystem::u8path(simPath.data()) / "Output" / "preferences";
+        const auto pluginRoot = std::filesystem::path(reinterpret_cast<const char8_t*>(pluginPath.data())).parent_path().parent_path();
+        const auto prefs = std::filesystem::path(reinterpret_cast<const char8_t*>(simPath.data())) / "Output" / "preferences";
         controller = std::make_unique<Controller>(pluginRoot / "bin", prefs / "X-Plane Stream.cfg");
         receivedMonitors = false;
         XPLMRegisterFlightLoopCallback(tick, 1.0f, nullptr);

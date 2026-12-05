@@ -121,7 +121,7 @@ struct Server {
 
     void poll(int port) {
         appendLog(logs, diagnostic);
-        ready |= logs.find("[RTSP] listener opened") != std::string::npos;
+        ready |= logs.find("[RTSP] started with listeners") != std::string::npos;
         if (process.running() && (ready || Clock::now() - started < 5s)) return;
         if (logs.find("address already in use") != std::string::npos ||
             logs.find("Only one usage") != std::string::npos) {
@@ -244,7 +244,7 @@ int monitorFor(const Window& window, const std::vector<Monitor>& monitors) {
 struct Controller::State {
     std::filesystem::path binary, prefs;
     std::mutex lock;
-    std::condition_variable_any wake;
+    std::condition_variable wake;
     std::deque<std::function<void()>> jobs;
     Snapshot published;
 
@@ -254,11 +254,21 @@ struct Controller::State {
     std::vector<Monitor> layout;
     std::unique_ptr<Server> server;
     std::string message;
-    std::jthread worker;
+    bool stopping{};
+    std::thread worker;
 
     State(std::filesystem::path binaryDir, std::filesystem::path preferencePath)
         : binary(std::move(binaryDir)), prefs(std::move(preferencePath)),
-          worker([this](std::stop_token stop) { run(stop); }) {}
+          worker([this] { run(); }) {}
+
+    ~State() {
+        {
+            std::lock_guard guard(lock);
+            stopping = true;
+        }
+        wake.notify_one();
+        worker.join();
+    }
 
     void enqueue(std::function<void()> job) {
         {
@@ -318,16 +328,9 @@ struct Controller::State {
             if (prior != settings.views.end()) {
                 feed.row.settings = prior->second;
             } else {
-                const auto used = [&](const std::string& path) {
-                    return std::any_of(feeds.begin(), feeds.end(), [&](const auto& entry) {
-                        return entry.second->row.settings.path == path;
-                    }) || std::any_of(settings.views.begin(), settings.views.end(), [&](const auto& entry) {
-                        return entry.second.path == path;
-                    });
-                };
                 auto& path = feed.row.settings.path;
                 path = (monitor >= 0) ? base : base + "-1";
-                for (int suffix = 2; usedByOther(path, key) || (path != feed.row.settings.path && used(path)); ++suffix) {
+                for (int suffix = 2; usedByOther(path, key); ++suffix) {
                     path = (monitor >= 0 ? "display" : base) + "-" + std::to_string(suffix);
                 }
                 if (!key.starts_with("session:") && settings.views.size() < 256) {
@@ -395,7 +398,7 @@ struct Controller::State {
         }
     }
 
-    void run(std::stop_token stop) {
+    void run() {
         auto nextDiscovery = Clock::time_point{};
         std::vector<Interface> networkList;
         try {
@@ -403,14 +406,15 @@ struct Controller::State {
         } catch (const std::exception& error) {
             message = error.what();
         }
-        while (!stop.stop_requested()) {
+        while (true) {
             std::deque<std::function<void()>> actions;
             {
                 std::unique_lock guard(lock);
-                wake.wait_for(guard, stop, 100ms, [this] { return !jobs.empty(); });
+                wake.wait_for(guard, 100ms, [this] { return stopping || !jobs.empty(); });
+                if (stopping) break;
                 actions.swap(jobs);
             }
-            if (stop.stop_requested()) break;
+
             auto safely = [&](auto action) {
                 try { action(); } catch (const std::exception& error) { message = error.what(); }
             };
