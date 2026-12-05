@@ -5,11 +5,11 @@ The build workflow packages and smoke-tests four archives for Windows x64, Linux
 ## Prepare a draft
 
 1. Confirm `main` is green. Update the version in the `project()` line in `CMakeLists.txt` if the next release has a new base version.
-2. Push an annotated tag for the desired commit. The tag must match the CMake base version.
+2. Push an annotated tag for the desired commit. The tag must match the CMake base version. Increment the preview number when building a replacement.
 
 ```sh
-git tag -a v0.1.0-preview.1 -m "X-Plane Stream 0.1.0 preview 1"
-git push origin v0.1.0-preview.1
+git tag -a v0.1.0-preview.2 -m "X-Plane Stream 0.1.0 preview 2"
+git push origin v0.1.0-preview.2
 ```
 
 3. Open the tag's workflow run. When it passes, confirm the draft has four platform packages and one checksum file. Review the notes for download guidance and known limitations.

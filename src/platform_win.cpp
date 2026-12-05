@@ -28,7 +28,10 @@ namespace stream {
 namespace {
 std::wstring titleOf(HWND window) {
     wchar_t result[512]{};
-    GetWindowTextW(window, result, static_cast<int>(std::size(result)));
+    // Same-process GetWindowText sends a synchronous message to the simulator.
+    // Keep discovery bounded when the simulator stops pumping messages at shutdown.
+    if (!SendMessageTimeoutW(window, WM_GETTEXT, std::size(result), reinterpret_cast<LPARAM>(result),
+                             SMTO_ABORTIFHUNG | SMTO_BLOCK | SMTO_ERRORONEXIT, 100, nullptr)) return {};
     return result;
 }
 
