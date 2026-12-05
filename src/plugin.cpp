@@ -8,6 +8,12 @@
 #include "XPLMProcessing.h"
 #include "XPLMUtilities.h"
 
+#ifdef __APPLE__
+#include <OpenGL/gl.h>
+#else
+#include <GL/gl.h>
+#endif
+
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -304,6 +310,36 @@ void drawLinks(const Snapshot& info, Rect f) {
     }
 }
 
+void drawBrandMark(int left, int top, float size) {
+    // The cockpit cue and offset feed from docs/assets/xplane-stream-mark.png.
+    constexpr float tile[][2] = {
+        {0, 17}, {2, 9}, {9, 2}, {17, 0}, {83, 0}, {91, 2}, {98, 9}, {100, 17},
+        {100, 83}, {98, 91}, {91, 98}, {83, 100}, {17, 100}, {9, 98}, {2, 91}, {0, 83}
+    };
+    constexpr float cue[][2] = {
+        {72, 19}, {72, 24}, {25, 19}, {27, 24}, {18, 26}, {23, 28}, {18, 52}, {23, 47},
+        {37, 52}, {39, 47}, {46, 57}, {46, 51}, {55, 52}, {54, 47}, {66, 52}, {66, 47}
+    };
+    constexpr float feed[][2] = {
+        {19, 56}, {25, 56}, {19, 72}, {25, 70}, {23, 77}, {26, 72},
+        {73, 77}, {68, 72}, {73, 71}, {68, 66}, {82, 71}, {82, 66}
+    };
+    constexpr float pulse[][2] = {{68, 47}, {68, 52}, {82, 47}, {82, 52}};
+    const auto draw = [=](GLenum mode, const auto& points) {
+        glBegin(mode);
+        for (const auto& [x, y] : points) glVertex2f(left + x * size / 100, top - y * size / 100);
+        glEnd();
+    };
+    XPLMSetGraphicsState(0, 0, 0, 0, 0, 0, 0);
+    glColor3ub(9, 17, 28);
+    draw(GL_POLYGON, tile);
+    glColor3ub(248, 251, 255);
+    draw(GL_TRIANGLE_STRIP, cue);
+    glColor3ub(32, 214, 255);
+    draw(GL_TRIANGLE_STRIP, feed);
+    draw(GL_TRIANGLE_STRIP, pulse);
+}
+
 void drawAbout(Rect f) {
     back(f, "About");
     const int center = (f.l + f.r) / 2;
@@ -311,17 +347,18 @@ void drawAbout(Rect f) {
     const std::string release = std::string("Version ") + version;
     const std::string details = std::string("Build ") + revision + "  /  Apache-2.0";
     constexpr auto purpose = "Video streaming for X-Plane 12";
-    text(center - measure(purpose) / 2, middle + 45, purpose);
-    text(center - measure(release) / 2, middle + 16, release);
-    text(center - measure(details) / 2, middle - 7, details, secondary);
+    drawBrandMark(center - 27, middle + 101, 54);
+    text(center - measure(purpose) / 2, middle + 23, purpose);
+    text(center - measure(release) / 2, middle - 3, release);
+    text(center - measure(details) / 2, middle - 23, details, secondary);
 
     constexpr auto projectLabel = "GitHub repository";
     constexpr auto guideLabel = "Documentation";
     constexpr int gap = 26;
     const int projectWidth = measure(projectLabel);
     const int left = center - (projectWidth + gap + measure(guideLabel)) / 2;
-    link(left, middle - 44, projectLabel, repository);
-    link(left + projectWidth + gap, middle - 44, guideLabel, documentation);
+    link(left, middle - 55, projectLabel, repository);
+    link(left + projectWidth + gap, middle - 55, guideLabel, documentation);
     drawFooter(f);
 }
 

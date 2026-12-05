@@ -84,7 +84,8 @@ if(WIN32)
 endif()
 
 add_library(xplane-stream MODULE src/plugin.cpp)
-target_link_libraries(xplane-stream PRIVATE stream_controller)
+find_package(OpenGL REQUIRED)
+target_link_libraries(xplane-stream PRIVATE stream_controller OpenGL::GL)
 target_include_directories(xplane-stream PRIVATE "${XPLANE_SDK}/CHeaders/XPLM" "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_compile_definitions(xplane-stream PRIVATE ${plugin_def} XPLM200 XPLM210 XPLM300 XPLM301 XPLM303 XPLM400 XPLM410 XPLM420)
 set_target_properties(xplane-stream PROPERTIES OUTPUT_NAME "${install_root}" PREFIX "" SUFFIX ".xpl"

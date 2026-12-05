@@ -6,7 +6,7 @@ You'll need X-Plane 12.04 or later and [VLC](https://www.videolan.org/vlc/). Sta
 
 ## Download
 
-Open [Releases](https://github.com/alireza787b/xplane-stream/releases). Under **Assets**, download the file that matches the computer running X-Plane.
+Open [GitHub Releases](https://github.com/alireza787b/xplane-stream/releases) and choose the first release. A beta has GitHub's **Pre-release** badge. Under **Assets**, download the package that matches the computer running X-Plane.
 
 | Your computer | File ending |
 | --- | --- |
