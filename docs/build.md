@@ -25,9 +25,11 @@ Install NASM, Make, and pkg-config or pkgconf. On Windows run the FFmpeg build s
 ```sh
 python tools/fetch-dependencies.py --platform PLATFORM
 bash tools/build-ffmpeg.sh .deps .deps/ffmpeg
-python tools/package-release.py --platform PLATFORM
+python tools/package-release.py --platform PLATFORM --check
 ```
 
 The media fetch verifies the SHA-256 of the platform MediaMTX 1.22.1 release archive and the FFmpeg, x264, and NVIDIA codec-header source archives. The build script configures FFmpeg with libx264 and NVENC on Windows and Linux or VideoToolbox on macOS. The resulting archives in `dist` include the FFmpeg source and build scripts next to the executable's licenses. The FFmpeg subprocess has its own GPL license. See [NOTICE](../NOTICE) for details.
 
-The workflow saves ZIP archives on Windows and `.tar.gz` archives on Linux and macOS as GitHub Actions artifacts. Before distributing a macOS archive, test its signatures, notarization, and Screen Recording prompts on a clean system. CI artifacts are unsigned and unnotarized.
+The package check extracts the finished archive and sends synthetic H.264 video through its bundled binaries. For manual simulator testing, see the [verification checklist](manual-verification.md).
+
+CI saves a ZIP on Windows and a `.tar.gz` on Linux and macOS. Local builds default to the project's `-dev` version. Set `XPSTREAM_VERSION` at CMake configure time to match a release tag, excluding the leading `v`. The plugin's About panel and archive filename use that value. See [releasing](releasing.md) for tag builds, checksums, and platform release checks.

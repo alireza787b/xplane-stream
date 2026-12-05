@@ -1,0 +1,70 @@
+# Your first stream
+
+You'll need X-Plane 12.04 or later and [VLC](https://www.videolan.org/vlc/). Start with both apps on the same computer. Once you can see the picture there, try your phone.
+
+## Download
+
+Open [Releases](https://github.com/alireza787b/xplane-stream/releases). Under **Assets**, download the file that matches the computer running X-Plane.
+
+| Your computer | File ending |
+| --- | --- |
+| Windows 64-bit | `windows-x64.zip` |
+| Mac with an Apple chip | `macos-apple-silicon.tar.gz` |
+| Mac with an Intel processor | `macos-intel.tar.gz` |
+| Linux 64-bit with an X11 session | `linux-x64.tar.gz` |
+
+On a Mac, **Apple menu → About This Mac** shows either **Chip** (Apple Silicon) or **Processor** (Intel). macOS requires version 13 or later. [Check current platform validation.](verification-status.md)
+
+For development testing before a release is public, sign in to GitHub and open the [successful builds](https://github.com/alireza787b/xplane-stream/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess). Open the most recent run and scroll to **Artifacts**. Choose the entry matching your system. Its download contains the platform package inside an extra ZIP. Extract that ZIP first, then extract the package inside it. Automated macOS artifacts are unsigned previews.
+
+## Install
+
+1. Close X-Plane.
+2. Extract the package. On Windows, right-click the ZIP and choose **Extract All**. On a Mac, double-click the package.
+3. Open the folder where you normally start X-Plane. Inside it, open **Resources**, then **plugins**.
+4. Move the extracted **X-Plane Stream** folder into **plugins**. Keep the whole folder together.
+
+Your folders should look like this:
+
+```text
+X-Plane 12
+└── Resources
+    └── plugins
+        └── X-Plane Stream
+            ├── bin
+            └── win_x64
+```
+
+On Linux the last folder is `lin_x64`. On either Mac it is `mac_x64`.
+
+If **X-Plane Stream** is already installed, close X-Plane and move the old plugin folder somewhere outside **plugins** before putting the new one there. That gives you a copy to move back if needed.
+
+## Watch on this computer
+
+1. Open a flight in X-Plane. Choose **Plugins → X-Plane Stream → Open streams**.
+2. Next to **Simulator**, select **Off** to turn the stream on. Leave the quality setting on **Balanced**. Wait for **Streaming**.
+3. Select **Link**, then **Copy** beside **This computer**.
+4. Open VLC. On Windows and Linux, choose **Media → Open Network Stream**. On Mac, choose **File → Open Network**. Paste the copied address and select **Play** or **Open**.
+
+The default main view address is `rtsp://127.0.0.1:8554/display-1` when you use VLC on the X-Plane computer.
+
+![The X-Plane Stream dialog showing two active views](screenshots/stream-panel.png)
+
+The first start may ask for permission. See [the Windows firewall and macOS Screen Recording steps](troubleshooting.md#first-time-permissions).
+
+## Watch on your phone
+
+1. Connect the phone to the same home or school network as the X-Plane computer.
+2. In X-Plane, keep the stream on. Select **Link** and use the **LAN** row for Wi-Fi or Ethernet.
+3. Open VLC on the phone and find **Open Network Stream**. Enter the full address shown in the LAN row, including `rtsp://`, the port, and the final path.
+4. If the phone asks VLC for access to the local network, allow it. If the stream still cannot connect, [check the network steps](troubleshooting.md#the-phone-cannot-connect).
+
+A phone needs the LAN address from the plugin. `127.0.0.1` points to the device where you enter it.
+
+## Share a detached instrument
+
+Click a supported instrument to open its floating panel, then use its pop-out button to move it to a separate desktop window. When that window appears in **X-Plane Stream**, enable its row and copy its own link.
+
+![The detached GPS playing in VLC](screenshots/vlc-gps.png)
+
+When you finish, turn the source off or select **Stop all**. Closing the Streams panel keeps active streams running.

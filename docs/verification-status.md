@@ -10,7 +10,7 @@ Tested December 5, 2026 on Windows 11 with X-Plane 12.4.4, Vulkan, and an NVIDIA
 | Match several configured full-screen visuals | Pending on a session with multiple monitors. Include a monitor left of primary, vertically stacked monitors, and mixed scaling. |
 | Configure independent streams | The simulator panel enabled both sources separately. UDP push, switching a live profile, source loss and reopening, and port recovery still need end-to-end testing against the real simulator. |
 | Package for Windows, Linux, and macOS | GitHub Actions built and packaged Windows x64, Linux x64, macOS Intel, and macOS Apple Silicon and passed synthetic H.264 RTSP tests. Live X-Plane playback on Linux and macOS and clean-install validation are pending. Native Wayland windows are currently unavailable. |
-| Publish and document | Source and beginner guide are public under Apache-2.0. The stable tagged release and signed and notarized macOS archives are pending. |
+| Publish and document | Source, the beginner guide, and real playback screenshots are public under Apache-2.0. Tag builds prepare a GitHub Release draft. Stable publication and signed and notarized macOS archives are pending. |
 
 ## Windows measurements
 

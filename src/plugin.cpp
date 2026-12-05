@@ -1,4 +1,5 @@
 #include "controller.hpp"
+#include "version.hpp"
 
 #include "XPLMDisplay.h"
 #include "XPLMGraphics.h"
@@ -20,6 +21,9 @@ using namespace stream;
 
 constexpr auto name = "X-Plane Stream";
 constexpr auto signature = "com.alireza787b.xplane-stream";
+constexpr auto copyright = "Copyright 2026 Alireza Ghaderi";
+constexpr auto repository = "https://github.com/alireza787b/xplane-stream";
+constexpr auto linkedin = "https://www.linkedin.com/in/alireza787b/";
 constexpr std::array profiles{"Light", "Balanced", "Smooth", "Custom"};
 constexpr std::array<float, 3> white{0.95f, 0.96f, 0.97f};
 constexpr std::array<float, 3> secondary{0.70f, 0.76f, 0.81f};
@@ -31,6 +35,7 @@ std::unique_ptr<Controller> controller;
 XPLMWindowID window{};
 XPLMMenuID menu{};
 int menuIndex{-1};
+int aboutMenuItem{};
 std::vector<Monitor> previousMonitors;
 bool receivedMonitors{};
 
@@ -46,7 +51,7 @@ struct Control {
 };
 
 struct Panel {
-    enum class Page { views, advanced, network, link };
+    enum class Page { views, advanced, network, link, about };
     Page page{Page::views};
     int scroll{};
     int focus{-1};
@@ -163,7 +168,7 @@ void drawViews(const Snapshot& info, Rect f) {
         page(Panel::Page::network);
     });
     button({f.r - 103, f.t - 37, f.r - 20, f.t - 13}, "Stop all", [] { controller->stopAll(); });
-    const int visible = std::max(1, (f.t - f.b - 97) / 55);
+    const int visible = std::max(1, (f.t - f.b - 108) / 55);
     panel.scroll = std::clamp(panel.scroll, 0, std::max(0, static_cast<int>(info.rows.size()) - visible));
     if (info.rows.empty()) text(f.l + 20, f.t - 75, "No simulator views available", white);
     for (int i = panel.scroll; i < static_cast<int>(info.rows.size()) && i < panel.scroll + visible; ++i) {
@@ -190,9 +195,11 @@ void drawViews(const Snapshot& info, Rect f) {
         button({f.r - 83, y + 10, f.r - 28, y + 38}, "Edit", [row] { editView(row); });
     }
     if (static_cast<int>(info.rows.size()) > visible) {
-        button({f.r - 92, f.b + 17, f.r - 60, f.b + 39}, "^", [] { --panel.scroll; });
-        button({f.r - 54, f.b + 17, f.r - 22, f.b + 39}, "v", [] { ++panel.scroll; });
+        button({f.r - 160, f.b + 17, f.r - 133, f.b + 39}, "^", [] { --panel.scroll; });
+        button({f.r - 127, f.b + 17, f.r - 100, f.b + 39}, "v", [] { ++panel.scroll; });
     }
+    text(f.l + 20, f.b + 17, copyright, secondary);
+    button({f.r - 83, f.b + 9, f.r - 20, f.b + 33}, "About", [] { page(Panel::Page::about); });
 }
 
 void back(Rect f, const std::string& title) {
@@ -277,6 +284,35 @@ void drawLinks(const Snapshot& info, Rect f) {
     }
 }
 
+std::string buildReport() {
+    int simulator{}, sdk{}, host{};
+    XPLMGetVersions(&simulator, &sdk, &host);
+    return std::string(name) + " " + version + "\nCommit " + revision +
+        "\nPlatform " + buildPlatform + "\nX-Plane build " + std::to_string(simulator) +
+        "\nXPLM " + std::to_string(sdk);
+}
+
+void drawAbout(Rect f) {
+    back(f, "ABOUT");
+    const int x = f.l + 20;
+    text(x, f.t - 71, std::string(name) + "  " + version);
+    text(x, f.t - 95, "Build " + std::string(revision) + "  /  Apache-2.0", secondary);
+    text(x, f.t - 124, copyright, secondary);
+    text(x, f.t - 176, "github.com/alireza787b/xplane-stream", secondary);
+    text(x, f.t - 221, "linkedin.com/in/alireza787b", secondary);
+    button({f.r - 172, f.t - 185, f.r - 20, f.t - 158}, "Copy GitHub link",
+           [] { copy(repository); });
+    button({f.r - 172, f.t - 230, f.r - 20, f.t - 203}, "Copy LinkedIn link",
+           [] { copy(linkedin); });
+    button({x, f.b + 49, x + 155, f.b + 76}, "Copy version report", [] {
+        try {
+            panel.status = copyToClipboard(buildReport()) ? "Version report copied." : "Clipboard unavailable.";
+        } catch (const std::exception&) {
+            panel.status = "Clipboard unavailable.";
+        }
+    });
+}
+
 void draw(XPLMWindowID self, void*) {
     if (!controller) return;
     auto& f = panel.frame;
@@ -288,9 +324,11 @@ void draw(XPLMWindowID self, void*) {
     case Panel::Page::advanced: drawAdvanced(f); break;
     case Panel::Page::network: drawNetwork(info, f); break;
     case Panel::Page::link: drawLinks(info, f); break;
+    case Panel::Page::about: drawAbout(f); break;
     }
-    auto message = panel.status.empty() ? info.message : panel.status;
-    if (!message.empty()) text(f.l + 20, f.b + 20, message, amber, f.r - f.l - 115);
+    const auto& message = panel.status.empty() && panel.page != Panel::Page::about ? info.message : panel.status;
+    const int messageY = panel.page == Panel::Page::views ? f.b + 40 : f.b + 20;
+    if (!message.empty()) text(f.l + 20, messageY, message, amber, f.r - f.l - 115);
 }
 
 int click(XPLMWindowID self, int x, int y, XPLMMouseStatus status, void*) {
@@ -338,7 +376,8 @@ int wheel(XPLMWindowID, int, int, int axis, int clicks, void*) {
     return 1;
 }
 
-void show(void*, void*) {
+void show(void*, void* item) {
+    page(item == &aboutMenuItem ? Panel::Page::about : Panel::Page::views);
     if (window) {
         XPLMSetWindowIsVisible(window, 1);
         XPLMBringWindowToFront(window);
@@ -401,12 +440,14 @@ void log(const char* message) {
 PLUGIN_API int XPluginStart(char* outName, char* outSig, char* outDescription) {
     std::snprintf(outName, 256, "%s", name);
     std::snprintf(outSig, 256, "%s", signature);
-    std::snprintf(outDescription, 256, "%s", "Stream simulator views and instrument pop-outs over RTSP or UDP.");
+    std::snprintf(outDescription, 256, "Version %s. Stream simulator views and instrument pop-outs over RTSP or UDP.",
+                  version);
     XPLMEnableFeature("XPLM_USE_NATIVE_PATHS", 1);
     auto parent = XPLMFindPluginsMenu();
     menuIndex = XPLMAppendMenuItem(parent, name, nullptr, 0);
     menu = XPLMCreateMenu(name, parent, menuIndex, show, nullptr);
     XPLMAppendMenuItem(menu, "Open streams", nullptr, 0);
+    XPLMAppendMenuItem(menu, "About", &aboutMenuItem, 0);
     return 1;
 }
 

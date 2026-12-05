@@ -1,0 +1,23 @@
+name: Report a bug
+description: Tell us what went wrong in X-Plane or your player.
+title: "[Bug] "
+body:
+  - type: textarea
+    id: version
+    attributes:
+      label: Version and computer
+      description: Paste About → Copy version report, or enter your plugin, X-Plane, and operating system versions.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened?
+      description: Include the view you streamed, the player you used, the steps you took, and what you expected to see.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshot or error message
+      description: Paste the exact message or attach a screenshot. Remove any details you want to keep private.

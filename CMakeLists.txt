@@ -57,10 +57,25 @@ if(NOT EXISTS "${XPLANE_SDK}/CHeaders/XPLM/XPLMDefs.h")
     message(FATAL_ERROR "Set XPLANE_SDK to the extracted Laminar SDK directory")
 endif()
 
-find_package(OpenGL REQUIRED)
+set(XPSTREAM_VERSION "${PROJECT_VERSION}-dev" CACHE STRING "Version displayed in the plugin and package")
+string(REGEX MATCH "^[0-9]+[.][0-9]+[.][0-9]+" xpstream_version_base "${XPSTREAM_VERSION}")
+if(NOT xpstream_version_base STREQUAL PROJECT_VERSION OR
+   NOT XPSTREAM_VERSION MATCHES "^[0-9]+[.][0-9]+[.][0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$")
+    message(FATAL_ERROR "XPSTREAM_VERSION must match ${PROJECT_VERSION}, with an optional prerelease suffix")
+endif()
+
+execute_process(COMMAND git rev-parse --short=12 HEAD
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    OUTPUT_VARIABLE XPSTREAM_REVISION OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if(NOT XPSTREAM_REVISION MATCHES "^[0-9a-f]+$")
+    set(XPSTREAM_REVISION "unknown")
+endif()
+configure_file(src/version.hpp.in generated/version.hpp @ONLY)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/VERSION" "${XPSTREAM_VERSION}\n")
+
 add_library(xplane-stream MODULE src/plugin.cpp src/controller.cpp src/settings.cpp src/process.cpp)
 target_link_libraries(xplane-stream PRIVATE stream_platform)
-target_include_directories(xplane-stream PRIVATE "${XPLANE_SDK}/CHeaders/XPLM")
+target_include_directories(xplane-stream PRIVATE "${XPLANE_SDK}/CHeaders/XPLM" "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_compile_definitions(xplane-stream PRIVATE ${plugin_def} XPLM200 XPLM210 XPLM300 XPLM301 XPLM303 XPLM400)
 set_target_properties(xplane-stream PROPERTIES OUTPUT_NAME "${install_root}" PREFIX "" SUFFIX ".xpl"
     CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES)
@@ -71,6 +86,7 @@ elseif(APPLE)
 endif()
 install(TARGETS xplane-stream LIBRARY DESTINATION "${install_root}/${plugin_dir}"
     RUNTIME DESTINATION "${install_root}/${plugin_dir}")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/VERSION" DESTINATION "${install_root}")
 foreach(tool IN ITEMS FFMPEG MEDIAMTX)
     if(XPSTREAM_${tool})
         install(PROGRAMS "${XPSTREAM_${tool}}" DESTINATION "${install_root}/bin")
