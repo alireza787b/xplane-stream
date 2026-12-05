@@ -27,6 +27,7 @@ def smoke_test(archive, platform_dir, suffix, version):
             plugin / "bin" / f"xplane-stream-capture{suffix}",
             plugin / "bin" / f"ffmpeg{suffix}",
             plugin / "bin" / f"mediamtx{suffix}",
+            plugin / "tools" / "xplane-stream.py",
             plugin / "LICENSE",
             plugin / "NOTICE",
             plugin / "third-party" / "MediaMTX-LICENSE",
@@ -38,6 +39,8 @@ def smoke_test(archive, platform_dir, suffix, version):
                 raise SystemExit(f"Archive is missing {path.relative_to(plugin)}")
         if (plugin / "VERSION").read_text(encoding="utf-8").strip() != version:
             raise SystemExit("Archive VERSION does not match its filename")
+        subprocess.run([sys.executable, str(plugin / "tools" / "xplane-stream.py"), "--help"],
+                       check=True, stdout=subprocess.DEVNULL)
         subprocess.run(
             [sys.executable, str(Path(__file__).with_name("check-media.py")), str(plugin / "bin")],
             check=True,

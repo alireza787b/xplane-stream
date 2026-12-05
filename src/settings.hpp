@@ -11,6 +11,7 @@ struct Quality {
     int height{1080};
     int fps{30};
     int kbps{6000};
+    bool operator==(const Quality&) const = default;
 };
 
 struct ViewSettings {
@@ -21,6 +22,7 @@ struct ViewSettings {
     std::string udpHost;
     int udpPort{5000};
     bool autostart{};
+    bool operator==(const ViewSettings&) const = default;
 };
 
 struct Settings {

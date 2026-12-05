@@ -2,7 +2,7 @@
 
 Watch an X-Plane 12 view or a detached instrument in VLC on the same computer or on another device on your network. Choose what to share directly from X-Plane.
 
-**Preview** · [Download](docs/quick-start.md#download) · [Documentation](docs/README.md) · [Tested platforms](docs/verification-status.md)
+**Beta** · [Download](docs/quick-start.md#download) · [Documentation](docs/README.md) · [Tested platforms](docs/verification-status.md)
 
 ![X-Plane Stream with the main simulator window and GPS streaming](docs/screenshots/stream-panel.png)
 
@@ -18,6 +18,7 @@ Watch an X-Plane 12 view or a detached instrument in VLC on the same computer or
 ## More ways to use it
 
 - [Settings and app integration](docs/streaming.md) covers quality profiles, multiple views, ports, UDP, and a receiver example.
+- [Command-line control](docs/automation.md) shows how scripts can start, stop, and configure streams.
 - [Troubleshooting](docs/troubleshooting.md) covers missing views, permissions, and playback.
 - [Build from source](docs/build.md) and [contribute](CONTRIBUTING.md) to the plugin.
 

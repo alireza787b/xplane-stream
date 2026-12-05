@@ -5,6 +5,7 @@
 #include "settings.hpp"
 
 #include <filesystem>
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -24,6 +25,7 @@ struct Row {
     bool selected{};
     bool live{};
     bool available{true};
+    std::uint64_t source{};
 };
 
 struct Snapshot {
@@ -32,6 +34,7 @@ struct Snapshot {
     std::string bind;
     std::string message;
     int port{8554};
+    bool ready{};
 };
 
 class Controller {

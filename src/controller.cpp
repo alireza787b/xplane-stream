@@ -1,4 +1,7 @@
 #include "controller.hpp"
+#include "control_protocol.hpp"
+#include "control_server.hpp"
+#include "version.hpp"
 
 #include <algorithm>
 #include <array>
@@ -8,6 +11,8 @@
 #include <deque>
 #include <fstream>
 #include <functional>
+#include <iomanip>
+#include <locale>
 #include <mutex>
 #include <random>
 #include <set>
@@ -52,8 +57,9 @@ std::string slug(const std::string& title) {
 std::string token() {
     std::random_device random;
     std::ostringstream result;
-    result << std::hex;
-    for (int i = 0; i < 8; ++i) result << random();
+    result.imbue(std::locale::classic());
+    result << std::hex << std::setfill('0');
+    for (int i = 0; i < 8; ++i) result << std::setw(8) << static_cast<std::uint32_t>(random());
     return result.str();
 }
 
@@ -253,6 +259,7 @@ struct Controller::State {
     std::set<std::string> attemptedAutostart;
     std::vector<Monitor> layout;
     bool layoutKnown{};
+    std::uint64_t lastSource{};
     std::unique_ptr<Server> server;
     std::string message;
     bool stopping{};
@@ -324,6 +331,7 @@ struct Controller::State {
                 feed.stop();
                 feed.row.status = "Source reopened. Enable to resume.";
             }
+            if (fresh || feed.row.window.id != window.id) feed.row.source = ++lastSource;
             feed.row.key = key;
             feed.row.window = window;
             feed.row.label = stableMain && monitor >= 0 ? "Display " + std::to_string(monitor + 1) :
@@ -386,6 +394,126 @@ struct Controller::State {
         });
     }
 
+    void select(Feed& feed, bool enabled) {
+        if (feed.row.selected == enabled) return;
+        if (enabled) {
+            if (!valid(feed.row.settings)) throw std::runtime_error("Enter a valid receiver in the view settings.");
+            if (usedByOther(feed.row.settings.path, feed.row.key)) throw std::runtime_error("Choose a unique stream path.");
+            feed.row.selected = true;
+            feed.row.status = "Starting";
+            feed.software = feed.softwareRetried = false;
+        } else {
+            feed.stop();
+            feed.row.status = "Off";
+        }
+        message.clear();
+    }
+
+    void configure(Feed& feed, const ViewSettings& view) {
+        const auto& key = feed.row.key;
+        if (!valid(view) || usedByOther(view.path, key)) {
+            throw std::runtime_error("Check the quality, receiver, or duplicate stream path.");
+        }
+        if (feed.row.settings == view) return;
+        if (!key.starts_with("session:") && (settings.views.size() < 256 || settings.views.contains(key))) {
+            auto candidate = settings;
+            candidate.views[key] = view;
+            saveSettings(prefs, candidate);
+            settings = std::move(candidate);
+        }
+        auto previous = feed.row.settings;
+        previous.autostart = view.autostart;
+        if (previous != view) {
+            const bool resume = feed.row.selected;
+            feed.stop();
+            feed.row.selected = resume;
+            feed.row.status = resume ? "Starting" : "Off";
+        }
+        feed.row.settings = view;
+        message.clear();
+    }
+
+    void network(int port, const std::string& bind) {
+        if (!validNetwork(port, bind)) throw std::runtime_error("Enter a valid RTSP port.");
+        if (port == settings.rtspPort && bind == settings.bind) return;
+        auto candidate = settings;
+        candidate.rtspPort = port;
+        candidate.bind = bind;
+        saveSettings(prefs, candidate);
+        settings = std::move(candidate);
+        for (auto& [key, feed] : feeds) {
+            if (feed->row.settings.udp || !feed->row.selected) continue;
+            feed->stop();
+            feed->row.selected = true;
+            feed->row.status = "Starting";
+        }
+        server.reset();
+        message.clear();
+    }
+
+    void stopAll() {
+        for (auto& [key, feed] : feeds) {
+            feed->stop();
+            feed->row.status = feed->row.available ? "Off" : "No independent window";
+            attemptedAutostart.insert(key);
+        }
+        server.reset();
+        message.clear();
+    }
+
+    Snapshot snapshot(const std::vector<Interface>& networkList) const {
+        Snapshot next;
+        next.networks = networkList;
+        next.bind = settings.bind;
+        next.port = settings.rtspPort;
+        next.message = message.empty() && feeds.empty() ? discoveryHint() : message;
+        for (const auto& [key, feed] : feeds) next.rows.push_back(feed->row);
+        std::sort(next.rows.begin(), next.rows.end(), [](const Row& a, const Row& b) {
+            return std::tuple(!a.window.main, a.window.bounds.x, a.window.bounds.y, a.label, a.key) <
+                std::tuple(!b.window.main, b.window.bounds.x, b.window.bounds.y, b.label, b.key);
+        });
+        next.ready = layoutKnown && std::any_of(next.rows.begin(), next.rows.end(), [](const Row& row) {
+            return row.available && row.window.main;
+        });
+        return next;
+    }
+
+    std::string control(std::string_view request, const std::vector<Interface>& networkList) {
+        try {
+            std::istringstream input{std::string(request)};
+            std::string command, id, path, extra;
+            input >> command;
+            if (command == "status" || command == "stop-all") {
+                if (input >> extra) throw std::invalid_argument("Unexpected command arguments.");
+                if (command == "status") return controlStatus(snapshot(networkList), version);
+                stopAll();
+            } else if (command == "network") {
+                auto port = settings.rtspPort;
+                auto bind = settings.bind;
+                editControlNetwork(port, bind, readControlOptions(input));
+                network(port, bind);
+            } else if (command == "start" || command == "stop" || command == "set") {
+                if (!(input >> id >> path)) throw std::invalid_argument("Choose a view from status.");
+                const auto source = controlNumber(id);
+                const auto item = std::find_if(feeds.begin(), feeds.end(), [&](const auto& entry) {
+                    const auto& row = entry.second->row;
+                    return row.available && row.source == source && row.settings.path == path;
+                });
+                if (item == feeds.end()) throw std::runtime_error("View changed or closed. List sources again.");
+                auto& feed = *item->second;
+                if (command == "set") configure(feed, editControlView(feed.row.settings, readControlOptions(input)));
+                else {
+                    if (input >> extra) throw std::invalid_argument("Unexpected command arguments.");
+                    if (command == "start" && !layoutKnown) throw std::runtime_error("Wait for capture discovery.");
+                    select(feed, command == "start");
+                }
+            } else throw std::invalid_argument("Unknown stream control command.");
+            return R"({"ok":true})";
+        } catch (const std::exception& error) {
+            return controlError(error.what());
+        }
+    }
+
     void media() {
         const bool rtspActive = std::any_of(feeds.begin(), feeds.end(), [](const auto& entry) {
             return entry.second->row.selected && !entry.second->row.settings.udp;
@@ -423,8 +551,14 @@ struct Controller::State {
     void run() {
         auto nextDiscovery = Clock::time_point{};
         std::vector<Interface> networkList;
+        std::unique_ptr<ControlServer> localControl;
         try {
             settings = loadSettings(prefs);
+        } catch (const std::exception& error) {
+            message = error.what();
+        }
+        try {
+            localControl = std::make_unique<ControlServer>(prefs.parent_path() / "X-Plane Stream.endpoint", token());
         } catch (const std::exception& error) {
             message = error.what();
         }
@@ -446,20 +580,14 @@ struct Controller::State {
                 nextDiscovery = Clock::now() + 1s;
             }
             safely([&] { media(); });
-
-            Snapshot next;
-            next.networks = networkList;
-            next.bind = settings.bind;
-            next.port = settings.rtspPort;
-            next.message = message.empty() && feeds.empty() ? discoveryHint() : message;
-            for (const auto& [key, feed] : feeds) next.rows.push_back(feed->row);
-            std::sort(next.rows.begin(), next.rows.end(), [](const Row& a, const Row& b) {
-                return std::tuple(!a.window.main, a.window.bounds.x, a.window.bounds.y, a.label, a.key) <
-                    std::tuple(!b.window.main, b.window.bounds.x, b.window.bounds.y, b.label, b.key);
+            if (localControl) safely([&] {
+                localControl->poll([&](std::string_view request) { return control(request, networkList); });
             });
+            auto next = snapshot(networkList);
             std::lock_guard guard(lock);
             published = std::move(next);
         }
+        localControl.reset();
         feeds.clear();
         server.reset();
     }
@@ -496,17 +624,7 @@ void Controller::toggle(const Row& row) {
         const auto item = s->feeds.find(key);
         if (item == s->feeds.end() || item->second->row.window.id != id) return;
         auto& feed = *item->second;
-        s->message.clear();
-        if (feed.row.selected) {
-            feed.stop();
-            feed.row.status = "Off";
-        } else {
-            if (!valid(feed.row.settings)) throw std::runtime_error("Enter a valid receiver in the view settings.");
-            if (s->usedByOther(feed.row.settings.path, key)) throw std::runtime_error("Choose a unique stream path.");
-            feed.row.selected = true;
-            feed.row.status = "Starting";
-            feed.software = feed.softwareRetried = false;
-        }
+        s->select(feed, !feed.row.selected);
     });
 }
 
@@ -514,55 +632,18 @@ void Controller::configure(const Row& row, ViewSettings view) {
     state->enqueue([s = state.get(), key = row.key, id = row.window.id, view = std::move(view)] {
         const auto item = s->feeds.find(key);
         if (item == s->feeds.end() || item->second->row.window.id != id) return;
-        if (!valid(view) || s->usedByOther(view.path, key)) {
-            s->message = "Check the quality, receiver, or duplicate stream path.";
-            return;
-        }
-        auto& feed = *item->second;
-        const bool resume = feed.row.selected;
-        if (!key.starts_with("session:") && (s->settings.views.size() < 256 || s->settings.views.contains(key))) {
-            auto candidate = s->settings;
-            candidate.views[key] = view;
-            saveSettings(s->prefs, candidate);
-            s->settings = std::move(candidate);
-        }
-        feed.stop();
-        feed.row.settings = view;
-        feed.row.selected = resume;
-        feed.row.status = resume ? "Starting" : "Off";
-        s->message.clear();
+        s->configure(*item->second, view);
     });
 }
 
 void Controller::network(int port, std::string bind) {
     state->enqueue([s = state.get(), port, bind = std::move(bind)] {
-        if (!validNetwork(port, bind)) throw std::runtime_error("Enter a valid RTSP port.");
-        auto candidate = s->settings;
-        candidate.rtspPort = port;
-        candidate.bind = bind;
-        saveSettings(s->prefs, candidate);
-        s->settings = std::move(candidate);
-        for (auto& [key, feed] : s->feeds) {
-            if (feed->row.settings.udp || !feed->row.selected) continue;
-            feed->stop();
-            feed->row.selected = true;
-            feed->row.status = "Starting";
-        }
-        s->server.reset();
-        s->message.clear();
+        s->network(port, bind);
     });
 }
 
 void Controller::stopAll() {
-    state->enqueue([s = state.get()] {
-        for (auto& [key, feed] : s->feeds) {
-            feed->stop();
-            feed->row.status = "Off";
-            s->attemptedAutostart.insert(key);
-        }
-        s->server.reset();
-        s->message.clear();
-    });
+    state->enqueue([s = state.get()] { s->stopAll(); });
 }
 
 std::string viewerUrl(const Snapshot& snapshot, const Row& row, const std::string& host) {

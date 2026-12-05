@@ -40,6 +40,7 @@ int menuIndex{-1};
 int aboutMenuItem{};
 std::vector<Monitor> previousMonitors;
 bool receivedMonitors{};
+bool hasButtonCursor{};
 
 struct Rect {
     int l, b, r, t;
@@ -50,6 +51,7 @@ struct Control {
     Rect area;
     std::function<void()> action;
     std::string* field{};
+    bool link{};
 };
 
 struct Panel {
@@ -108,7 +110,7 @@ void link(int x, int baseline, const std::string& label, const char* url) {
     panel.controls.push_back({{x - 3, baseline - 7, x + width + 3, baseline + 14}, [url] {
         panel.status.clear();
         if (!openWebLink(url)) panel.status = std::string("Open in your browser: ") + url;
-    }});
+    }, nullptr, true});
 }
 
 void drawFooter(Rect f) {
@@ -379,7 +381,12 @@ void key(XPLMWindowID self, char input, XPLMKeyFlags flags, char vk, void*, int 
     }
 }
 
-XPLMCursorStatus cursor(XPLMWindowID, int, int, void*) { return xplm_CursorDefault; }
+XPLMCursorStatus cursor(XPLMWindowID, int x, int y, void*) {
+    for (const auto& control : panel.controls) {
+        if (control.link && control.area.contains(x, y) && hasButtonCursor) return xplm_CursorButton;
+    }
+    return xplm_CursorDefault;
+}
 
 int wheel(XPLMWindowID, int, int, int axis, int clicks, void*) {
     if (axis != 0 || (panel.page != Panel::Page::views && panel.page != Panel::Page::link)) return 0;
@@ -466,6 +473,7 @@ PLUGIN_API int XPluginEnable() {
     try {
         int simulator{}, sdk{}, host{};
         XPLMGetVersions(&simulator, &sdk, &host);
+        hasButtonCursor = sdk >= 420;
         if (simulator < 12040) {
             log("X-Plane 12.04 or later is required.");
             return 0;

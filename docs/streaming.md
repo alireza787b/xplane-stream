@@ -2,6 +2,8 @@
 
 [Documentation index](README.md) · [RTSP](#rtsp) · [UDP](#udp-push) · [Presets](#quality-presets) · [Custom quality](#custom-quality) · [Capture behavior](#capture-behavior)
 
+The [command-line guide](automation.md) covers the same view and network settings for scripts.
+
 ## RTSP
 
 RTSP is the default. Start one or more views in X-Plane, then open a view's address in a player or receiver. Each enabled view has its own path on the shared TCP port, initially `8554`. Two viewers can use the same address at the same time.

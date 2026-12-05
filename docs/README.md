@@ -11,6 +11,7 @@
 - [Stream settings and app integration](streaming.md) covers RTSP, UDP, ports, and per-view controls.
 - [Quality presets](streaming.md#quality-presets) compares Light, Balanced, and Smooth.
 - [Custom quality](streaming.md#custom-quality) explains each field and gives presets you can enter.
+- [Command-line control](automation.md) covers launching X-Plane and controlling streams from scripts.
 
 ## Develop and release
 

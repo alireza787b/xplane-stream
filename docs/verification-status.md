@@ -8,8 +8,9 @@ Tested December 5, 2026 on Windows 11 with X-Plane 12.4.4, Vulkan, and an NVIDIA
 | Discover and capture a detached instrument | Verified with the stock Cessna Skyhawk 530 GPS. The main view and the GPS published concurrently on port 8554 at distinct paths. |
 | Play in an off-the-shelf player and a custom receiver | The Windows main view played in VLC. VLC 3.0.21 displayed the GPS on its own. FFmpeg decoded both paths independently. |
 | Match several configured full-screen visuals | Pending on a session with multiple monitors. Include a monitor left of primary, vertically stacked monitors, and mixed scaling. |
-| Configure independent streams | The simulator panel enabled both sources separately. A Windows shutdown hang in source discovery was fixed and clean shutdown was verified with the streams off. UDP push, switching a live profile, source loss and reopening, active-stream shutdown, and port recovery still need simulator testing. |
-| Package for Windows, Linux, and macOS | GitHub Actions built and packaged Windows x64, Linux x64, macOS Intel, and macOS Apple Silicon and passed synthetic H.264 RTSP tests. Live X-Plane playback on Linux and macOS and clean-install validation are pending. Native Wayland windows are currently unavailable. |
+| Configure independent streams | Both sources were enabled separately. The GPS changed to Custom and then to UDP while the main RTSP stream stayed live. FFmpeg decoded the GPS over MPEG-TS UDP on localhost. Clean shutdown was verified with streams off. Source loss and reopening, active-stream shutdown, LAN UDP, and port recovery still need simulator testing. |
+| Control from scripts | The CLI waited for capture discovery, started both views, edited the GPS independently, and stopped them separately and together. On Windows the control listener bound to loopback and the endpoint file had a private ACL. The About and footer links showed X-Plane's hand cursor. |
+| Package for Windows, Linux, and macOS | GitHub Actions builds and checks Windows x64, Linux x64, macOS Intel, and macOS Apple Silicon with synthetic H.264 RTSP and CLI tests. Live X-Plane playback on Linux and macOS and clean-install validation are pending. Native Wayland windows are currently unavailable. |
 | Publish and document | Source, the beginner guide, and real playback screenshots are public under Apache-2.0. Tag builds prepare a GitHub Release draft. Stable publication and signed and notarized macOS archives are pending. |
 
 ## Windows measurements
@@ -26,5 +27,5 @@ Each row is one 25-second windowed sample from the X-Plane Web API. Viewer activ
 ## Release blockers
 
 - Test on a simulator session with two full-screen visuals as well as an instrument pop-out. Confirm the right pixels on each path, including after display changes.
-- Test from a separate wired LAN receiver and exercise UDP push, viewer reconnect, source loss, and plugin shutdown. Collect latency and a controlled performance baseline.
+- Test from a separate wired LAN receiver and exercise UDP push over the LAN, viewer reconnect, source loss, and active-stream shutdown. Collect latency and a controlled performance baseline.
 - Verify clean archives on all supported desktop targets, including macOS screen recording permissions. Sign and notarize the macOS packages before publishing a stable tag.
