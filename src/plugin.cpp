@@ -1,0 +1,476 @@
+#include "controller.hpp"
+
+#include "XPLMDisplay.h"
+#include "XPLMGraphics.h"
+#include "XPLMMenus.h"
+#include "XPLMPlugin.h"
+#include "XPLMProcessing.h"
+#include "XPLMUtilities.h"
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+#ifdef __APPLE__
+#include <OpenGL/gl.h>
+#else
+#include <GL/gl.h>
+#endif
+
+#include <algorithm>
+#include <array>
+#include <charconv>
+#include <cstdio>
+#include <functional>
+#include <memory>
+#include <string_view>
+
+namespace {
+using namespace stream;
+
+constexpr auto name = "X-Plane Stream";
+constexpr auto signature = "com.alireza787b.xplane-stream";
+constexpr std::array profiles{"Light", "Balanced", "Smooth", "Custom"};
+constexpr std::array<float, 3> white{0.95f, 0.96f, 0.97f};
+constexpr std::array<float, 3> secondary{0.70f, 0.76f, 0.81f};
+constexpr std::array<float, 3> cyan{0.34f, 0.81f, 0.91f};
+constexpr std::array<float, 3> green{0.42f, 0.86f, 0.63f};
+constexpr std::array<float, 3> amber{1.00f, 0.76f, 0.41f};
+
+std::unique_ptr<Controller> controller;
+XPLMWindowID window{};
+XPLMMenuID menu{};
+int menuIndex{-1};
+std::vector<Monitor> previousMonitors;
+bool receivedMonitors{};
+
+struct Rect {
+    int l, b, r, t;
+    bool contains(int x, int y) const { return x >= l && x <= r && y >= b && y <= t; }
+};
+
+struct Control {
+    Rect area;
+    std::function<void()> action;
+    std::string* field{};
+};
+
+struct Panel {
+    enum class Page { views, advanced, network, link };
+    Page page{Page::views};
+    int scroll{};
+    int focus{-1};
+    Rect frame{};
+    Row current;
+    ViewSettings settings;
+    int networkIndex{};
+    std::string port, width, height, fps, kbps, path, host, receiverPort;
+    std::string status;
+    std::vector<Control> controls;
+} panel;
+
+std::array<float, 4> fill{0.15f, 0.19f, 0.23f, 0.92f};
+std::array<float, 4> border{0.26f, 0.32f, 0.37f, 0.95f};
+std::array<float, 4> active{0.08f, 0.30f, 0.35f, 0.95f};
+
+void rectangle(Rect r, const std::array<float, 4>& color) {
+    glColor4fv(color.data());
+    glBegin(GL_QUADS);
+    glVertex2i(r.l, r.b); glVertex2i(r.r, r.b);
+    glVertex2i(r.r, r.t); glVertex2i(r.l, r.t);
+    glEnd();
+}
+
+int measure(const std::string& value) {
+    return static_cast<int>(XPLMMeasureString(xplmFont_Proportional, value.data(),
+                                              static_cast<int>(value.size())));
+}
+
+void text(int x, int y, std::string value, std::array<float, 3> color = white, int maxWidth = 0) {
+    // The simulator bitmap font exposes a limited character set.
+    for (char& character : value) {
+        if (static_cast<unsigned char>(character) < 32 || static_cast<unsigned char>(character) > 126) {
+            character = '?';
+        }
+    }
+    if (maxWidth && measure(value) > maxWidth) {
+        while (!value.empty() && measure(value + "...") > maxWidth) value.pop_back();
+        value += "...";
+    }
+    XPLMDrawString(color.data(), x, y, value.data(), nullptr, xplmFont_Proportional);
+}
+
+void button(Rect box, const std::string& label, std::function<void()> action,
+            bool accent = false, std::string* edit = nullptr) {
+    const auto index = static_cast<int>(panel.controls.size());
+    const bool focused = panel.focus == index && XPLMHasKeyboardFocus(window);
+    XPLMSetGraphicsState(0, 0, 0, 0, 1, 0, 0);
+    rectangle(box, focused ? std::array<float, 4>{0.38f, 0.81f, 0.91f, 1.0f} : border);
+    rectangle({box.l + 1, box.b + 1, box.r - 1, box.t - 1}, accent ? active : fill);
+    const int offset = edit ? 8 : std::max(5, (box.r - box.l - measure(label)) / 2);
+    text(box.l + offset, (box.t + box.b) / 2 - 4, label, white, box.r - box.l - offset - 5);
+    panel.controls.push_back({box, std::move(action), edit});
+}
+
+void field(int x, int y, int width, const std::string& label, std::string& value) {
+    text(x, y + 34, label, secondary);
+    button({x, y, x + width, y + 26}, value, {}, false, &value);
+}
+
+void page(Panel::Page destination) {
+    panel.page = destination;
+    panel.focus = -1;
+    panel.status.clear();
+}
+
+int number(const std::string& value) {
+    int parsed{};
+    const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), parsed);
+    return error == std::errc{} && end == value.data() + value.size() ? parsed : -1;
+}
+
+void editView(const Row& row) {
+    panel.current = row;
+    panel.settings = row.settings;
+    panel.path = row.settings.path;
+    panel.host = row.settings.udpHost;
+    panel.receiverPort = std::to_string(row.settings.udpPort);
+    const auto q = quality(row.settings);
+    panel.width = std::to_string(q.width);
+    panel.height = std::to_string(q.height);
+    panel.fps = std::to_string(q.fps);
+    panel.kbps = std::to_string(q.kbps);
+    page(Panel::Page::advanced);
+}
+
+void applyView() {
+    auto view = panel.settings;
+    view.path = panel.path;
+    if (view.profile == 3) {
+        view.custom = {number(panel.width), number(panel.height), number(panel.fps), number(panel.kbps)};
+    }
+    if (view.udp) {
+        view.udpHost = panel.host;
+        view.udpPort = number(panel.receiverPort);
+    }
+    if (!valid(view)) {
+        panel.status = "Check path, quality limits, and IPv4 receiver address.";
+        return;
+    }
+    controller->configure(panel.current, view);
+    page(Panel::Page::views);
+}
+
+void copy(const std::string& url) {
+    try {
+        panel.status = copyToClipboard(url) ? "Copied " + url : "Clipboard unavailable. " + url;
+    } catch (const std::exception&) {
+        panel.status = "Clipboard unavailable. " + url;
+    }
+}
+
+std::string preferredHost(const Snapshot& info) {
+    return info.bind.empty() ? "127.0.0.1" : info.bind;
+}
+
+void drawViews(const Snapshot& info, Rect f) {
+    text(f.l + 20, f.t - 25, "STREAMS", cyan);
+    const auto active = std::count_if(info.rows.begin(), info.rows.end(), [](const Row& row) { return row.live; });
+    text(f.l + 91, f.t - 25, std::to_string(active) + " live", secondary);
+    button({f.r - 202, f.t - 37, f.r - 112, f.t - 13}, "Network", [info] {
+        panel.port = std::to_string(info.port);
+        panel.networkIndex = 0;
+        if (info.bind == "127.0.0.1") panel.networkIndex = 1;
+        for (std::size_t i = 0; i < info.networks.size(); ++i) {
+            if (info.networks[i].address == info.bind) panel.networkIndex = static_cast<int>(i + 2);
+        }
+        page(Panel::Page::network);
+    });
+    button({f.r - 103, f.t - 37, f.r - 20, f.t - 13}, "Stop all", [] { controller->stopAll(); });
+    const int visible = std::max(1, (f.t - f.b - 97) / 55);
+    panel.scroll = std::clamp(panel.scroll, 0, std::max(0, static_cast<int>(info.rows.size()) - visible));
+    if (info.rows.empty()) text(f.l + 20, f.t - 75, "No simulator views available", white);
+    for (int i = panel.scroll; i < static_cast<int>(info.rows.size()) && i < panel.scroll + visible; ++i) {
+        const auto row = info.rows[i];
+        const int y = f.t - 99 - (i - panel.scroll) * 55;
+        XPLMSetGraphicsState(0, 0, 0, 0, 1, 0, 0);
+        rectangle({f.l + 20, y, f.r - 20, y + 48}, {0.09f, 0.12f, 0.15f, 0.88f});
+        rectangle({f.l + 20, y, f.l + 23, y + 48}, row.live ?
+                  std::array<float, 4>{green[0], green[1], green[2], 1.0f} : border);
+        text(f.l + 32, y + 29, row.label, white, f.r - f.l - 370);
+        text(f.l + 32, y + 11, std::to_string(row.window.bounds.width) + " x " +
+            std::to_string(row.window.bounds.height) + "  |  " + row.status,
+            row.live ? green : secondary, f.r - f.l - 370);
+        button({f.r - 321, y + 10, f.r - 266, y + 38}, row.selected ? "On" : "Off",
+               [row] { controller->toggle(row); }, row.selected);
+        button({f.r - 257, y + 10, f.r - 162, y + 38}, profiles[row.settings.profile], [row] {
+            auto next = row.settings;
+            next.profile = (next.profile + 1) % 3;
+            controller->configure(row, next);
+        });
+        button({f.r - 153, y + 10, f.r - 92, y + 38}, "Link", [row] {
+            panel.current = row;
+            panel.scroll = 0;
+            page(Panel::Page::link);
+        });
+        button({f.r - 83, y + 10, f.r - 28, y + 38}, "Edit", [row] { editView(row); });
+    }
+    if (static_cast<int>(info.rows.size()) > visible) {
+        button({f.r - 92, f.b + 17, f.r - 60, f.b + 39}, "^", [] { --panel.scroll; });
+        button({f.r - 54, f.b + 17, f.r - 22, f.b + 39}, "v", [] { ++panel.scroll; });
+    }
+}
+
+void back(Rect f, const std::string& title) {
+    text(f.l + 20, f.t - 25, title, cyan, f.r - f.l - 139);
+    button({f.r - 84, f.t - 38, f.r - 20, f.t - 12}, "Back", [] { page(Panel::Page::views); });
+}
+
+void drawAdvanced(Rect f) {
+    back(f, panel.current.label + " / STREAM SETTINGS");
+    const int x = f.l + 20;
+    const int top = f.t - 84;
+    button({x, top, x + 117, top + 28}, panel.settings.udp ? "UDP push" : "RTSP / TCP",
+           [] { panel.settings.udp = !panel.settings.udp; }, true);
+    button({x + 126, top, x + 235, top + 28}, profiles[panel.settings.profile],
+           [] { panel.settings.profile = (panel.settings.profile + 1) % profiles.size(); });
+    button({x + 244, top, x + 391, top + 28}, panel.settings.autostart ? "Autostart on" : "Autostart off",
+           [] { panel.settings.autostart = !panel.settings.autostart; }, panel.settings.autostart);
+    field(x, f.t - 143, 166, "Stream path", panel.path);
+    if (panel.settings.udp) {
+        field(x + 185, f.t - 143, 157, "Receiver IPv4", panel.host);
+        field(x + 361, f.t - 143, 83, "UDP port", panel.receiverPort);
+    }
+    if (panel.settings.profile == 3) {
+        field(x, f.t - 211, 85, "Max width", panel.width);
+        field(x + 101, f.t - 211, 85, "Max height", panel.height);
+        field(x + 202, f.t - 211, 73, "FPS", panel.fps);
+        field(x + 291, f.t - 211, 96, "Bitrate kb/s", panel.kbps);
+    } else {
+        const auto q = quality(panel.settings);
+        text(x, f.t - 191, std::to_string(q.width) + " x " + std::to_string(q.height) + " max  /  " +
+            std::to_string(q.fps) + " fps  /  " + std::to_string(q.kbps) + " kb/s", secondary);
+    }
+    button({f.r - 100, f.b + 47, f.r - 20, f.b + 75}, "Apply", applyView, true);
+}
+
+void drawNetwork(const Snapshot& info, Rect f) {
+    back(f, "NETWORK");
+    std::vector<Interface> choices{{"This computer and LAN", ""}, {"This computer only", "127.0.0.1"}};
+    choices.insert(choices.end(), info.networks.begin(), info.networks.end());
+    panel.networkIndex = std::clamp(panel.networkIndex, 0, static_cast<int>(choices.size()) - 1);
+    const auto choice = choices.at(panel.networkIndex);
+    text(f.l + 20, f.t - 60, "Listen on", secondary);
+    button({f.l + 20, f.t - 95, f.l + 330, f.t - 69},
+           choice.name + (panel.networkIndex >= 2 ? "  " + choice.address : ""),
+           [count = choices.size()] { panel.networkIndex = (panel.networkIndex + 1) % count; }, true);
+    field(f.l + 350, f.t - 95, 98, "RTSP port", panel.port);
+    text(f.l + 20, f.t - 129, "LAN viewers can watch enabled streams without a password.", secondary);
+    button({f.r - 100, f.b + 47, f.r - 20, f.b + 75}, "Apply", [choice] {
+        const auto port = number(panel.port);
+        if (!validNetwork(port, choice.address)) {
+            panel.status = "Enter a port between 1 and 65535.";
+            return;
+        }
+        controller->network(port, choice.address);
+        page(Panel::Page::views);
+    }, true);
+}
+
+void drawLinks(const Snapshot& info, Rect f) {
+    back(f, panel.current.label + " / STREAM ADDRESS");
+    const auto row = panel.current;
+    std::vector<Interface> choices;
+    if (row.settings.udp) {
+        choices.push_back({"Receiver " + row.settings.udpHost, ""});
+    } else {
+        choices.push_back({"This computer", preferredHost(info)});
+        for (const auto& entry : info.networks) {
+            if (info.bind.empty() || info.bind == entry.address) {
+                choices.push_back({"LAN  /  " + entry.name, entry.address});
+            }
+        }
+    }
+    const int count = std::max(1, (f.t - f.b - 107) / 40);
+    panel.scroll = std::clamp(panel.scroll, 0, std::max(0, static_cast<int>(choices.size()) - count));
+    for (int i = panel.scroll; i < static_cast<int>(choices.size()) && i < panel.scroll + count; ++i) {
+        const auto& entry = choices[i];
+        const auto url = viewerUrl(info, row, entry.address);
+        const int y = f.t - 85 - (i - panel.scroll) * 40;
+        text(f.l + 22, y + 14, entry.name, secondary, f.r - f.l - 125);
+        text(f.l + 22, y - 2, url, white, f.r - f.l - 125);
+        button({f.r - 99, y - 4, f.r - 20, y + 23}, "Copy", [url] { copy(url); }, true);
+    }
+}
+
+void draw(XPLMWindowID self, void*) {
+    if (!controller) return;
+    auto& f = panel.frame;
+    XPLMGetWindowGeometry(self, &f.l, &f.t, &f.r, &f.b);
+    panel.controls.clear();
+    const auto info = controller->snapshot();
+    switch (panel.page) {
+    case Panel::Page::views: drawViews(info, f); break;
+    case Panel::Page::advanced: drawAdvanced(f); break;
+    case Panel::Page::network: drawNetwork(info, f); break;
+    case Panel::Page::link: drawLinks(info, f); break;
+    }
+    auto message = panel.status.empty() ? info.message : panel.status;
+    if (!message.empty()) text(f.l + 20, f.b + 20, message, amber, f.r - f.l - 115);
+}
+
+int click(XPLMWindowID self, int x, int y, XPLMMouseStatus status, void*) {
+    if (status != xplm_MouseDown || !panel.frame.contains(x, y)) return 0;
+    for (std::size_t i = 0; i < panel.controls.size(); ++i) {
+        if (!panel.controls[i].area.contains(x, y)) continue;
+        panel.focus = static_cast<int>(i);
+        XPLMTakeKeyboardFocus(self);
+        const auto action = panel.controls[i].action;
+        if (action) action();
+        return 1;
+    }
+    return 0;
+}
+
+void key(XPLMWindowID self, char input, XPLMKeyFlags flags, char vk, void*, int losingFocus) {
+    if (losingFocus || !(flags & xplm_DownFlag)) return;
+    if (input == '\x1b') {
+        if (panel.page == Panel::Page::views) XPLMSetWindowIsVisible(self, 0);
+        else page(Panel::Page::views);
+        XPLMTakeKeyboardFocus(nullptr);
+        return;
+    }
+    if (panel.controls.empty()) return;
+    if (input == '\t') {
+        const int count = static_cast<int>(panel.controls.size());
+        panel.focus = (panel.focus + ((flags & xplm_ShiftFlag) ? count - 1 : 1) + count) % count;
+        return;
+    }
+    if (panel.focus < 0 || static_cast<std::size_t>(panel.focus) >= panel.controls.size()) return;
+    const auto control = panel.controls[panel.focus];
+    if (control.field) {
+        if ((input == '\b' || vk == 0x08) && !control.field->empty()) control.field->pop_back();
+        else if (input >= 32 && input < 127 && control.field->size() < 64) *control.field += input;
+    } else if ((input == ' ' || input == '\r') && control.action) {
+        control.action();
+    }
+}
+
+XPLMCursorStatus cursor(XPLMWindowID, int, int, void*) { return xplm_CursorDefault; }
+
+int wheel(XPLMWindowID, int, int, int axis, int clicks, void*) {
+    if (axis != 0 || (panel.page != Panel::Page::views && panel.page != Panel::Page::link)) return 0;
+    panel.scroll = std::max(0, panel.scroll - clicks);
+    return 1;
+}
+
+void show(void*, void*) {
+    if (window) {
+        XPLMSetWindowIsVisible(window, 1);
+        XPLMBringWindowToFront(window);
+        return;
+    }
+    int left{}, top{}, right{}, bottom{};
+    XPLMGetScreenBoundsGlobal(&left, &top, &right, &bottom);
+    const int x = left + std::max(20, (right - left - 640) / 2);
+    const int y = top - std::max(40, (top - bottom - 370) / 3);
+    XPLMCreateWindow_t config{};
+    config.structSize = sizeof(config);
+    config.left = x;
+    config.top = y;
+    config.right = x + 640;
+    config.bottom = y - 370;
+    config.visible = 1;
+    config.drawWindowFunc = draw;
+    config.handleMouseClickFunc = click;
+    config.handleKeyFunc = key;
+    config.handleCursorFunc = cursor;
+    config.handleMouseWheelFunc = wheel;
+    config.decorateAsFloatingWindow = xplm_WindowDecorationRoundRectangle;
+    config.layer = xplm_WindowLayerFloatingWindows;
+    window = XPLMCreateWindowEx(&config);
+    if (window) {
+        XPLMSetWindowTitle(window, name);
+        XPLMSetWindowResizingLimits(window, 560, 320, 900, 600);
+    }
+}
+
+float tick(float, float, int, void*) {
+    if (!controller) return 1.0f;
+    struct Query { std::vector<int> full; std::vector<Monitor> actual; } query;
+    XPLMGetAllMonitorBoundsGlobal([](int index, int, int, int, int, void* context) {
+        static_cast<Query*>(context)->full.push_back(index);
+    }, &query);
+    XPLMGetAllMonitorBoundsOS([](int index, int l, int t, int r, int b, void* context) {
+        auto& q = *static_cast<Query*>(context);
+        if (std::find(q.full.begin(), q.full.end(), index) == q.full.end()) return;
+        q.actual.push_back({index, {l, std::min(b, t), std::abs(r - l), std::abs(t - b)}});
+    }, &query);
+    std::sort(query.actual.begin(), query.actual.end(), [](const Monitor& a, const Monitor& b) {
+        return a.index < b.index;
+    });
+    if (!receivedMonitors || query.actual != previousMonitors) {
+        controller->monitors(query.actual);
+        previousMonitors = std::move(query.actual);
+        receivedMonitors = true;
+    }
+    return 1.0f;
+}
+
+void log(const char* message) {
+    XPLMDebugString("[X-Plane Stream] ");
+    XPLMDebugString(message);
+    XPLMDebugString("\n");
+}
+}  // namespace
+
+PLUGIN_API int XPluginStart(char* outName, char* outSig, char* outDescription) {
+    std::snprintf(outName, 256, "%s", name);
+    std::snprintf(outSig, 256, "%s", signature);
+    std::snprintf(outDescription, 256, "%s", "Stream simulator views and instrument pop-outs over RTSP or UDP.");
+    XPLMEnableFeature("XPLM_USE_NATIVE_PATHS", 1);
+    auto parent = XPLMFindPluginsMenu();
+    menuIndex = XPLMAppendMenuItem(parent, name, nullptr, 0);
+    menu = XPLMCreateMenu(name, parent, menuIndex, show, nullptr);
+    XPLMAppendMenuItem(menu, "Open streams", nullptr, 0);
+    return 1;
+}
+
+PLUGIN_API int XPluginEnable() {
+    try {
+        int simulator{}, sdk{}, host{};
+        XPLMGetVersions(&simulator, &sdk, &host);
+        if (simulator < 12040) {
+            log("X-Plane 12.04 or later is required.");
+            return 0;
+        }
+        std::array<char, 2048> pluginPath{}, simPath{};
+        XPLMGetPluginInfo(XPLMGetMyID(), nullptr, pluginPath.data(), nullptr, nullptr);
+        XPLMGetSystemPath(simPath.data());
+        const auto pluginRoot = std::filesystem::u8path(pluginPath.data()).parent_path().parent_path();
+        const auto prefs = std::filesystem::u8path(simPath.data()) / "Output" / "preferences";
+        controller = std::make_unique<Controller>(pluginRoot / "bin", prefs / "X-Plane Stream.cfg");
+        receivedMonitors = false;
+        XPLMRegisterFlightLoopCallback(tick, 1.0f, nullptr);
+        return 1;
+    } catch (const std::exception& error) {
+        log(error.what());
+        return 0;
+    }
+}
+
+PLUGIN_API void XPluginDisable() {
+    XPLMUnregisterFlightLoopCallback(tick, nullptr);
+    if (window) XPLMSetWindowIsVisible(window, 0);
+    controller.reset();
+}
+
+PLUGIN_API void XPluginStop() {
+    if (window) XPLMDestroyWindow(window);
+    if (menu) XPLMDestroyMenu(menu);
+    if (menuIndex >= 0) XPLMRemoveMenuItem(XPLMFindPluginsMenu(), menuIndex);
+    window = nullptr;
+    menu = nullptr;
+    menuIndex = -1;
+}
+
+PLUGIN_API void XPluginReceiveMessage(XPLMPluginID, int, void*) {}

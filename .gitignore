@@ -1,0 +1,6 @@
+/.deps/
+/build*/
+/stage*/
+/dist/
+__pycache__/
+CMakeUserPresets.json

@@ -1,0 +1,21 @@
+X-Plane Stream
+
+X-Plane Stream is licensed under Apache License, Version 2.0.
+
+The X-Plane plugin is built with Laminar Research's X-Plane Plugin SDK.
+The SDK's license text is included in binary archives as
+third-party/X-Plane-SDK-LICENSE.
+
+Binary archives include MediaMTX as an independent MIT-licensed executable.
+Its license is included as third-party/MediaMTX-LICENSE.
+Upstream source and dependency licensing information:
+https://github.com/bluenviron/mediamtx/tree/v1.22.1
+https://mediamtx.org/docs/misc/license
+
+Binary archives include a standalone FFmpeg executable with libx264 under
+GPL-2.0-or-later. The plugin and capture helper communicate with it through
+process pipes and RTSP. FFmpeg and x264 license texts and the source archives
+and scripts used to build the executable are included under third-party/.
+NVENC builds use NVIDIA's separately licensed codec headers. A copy of the
+header license is included with those builds. H.264 patent rights are governed
+separately from these copyright licenses.
