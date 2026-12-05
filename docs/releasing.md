@@ -25,3 +25,11 @@ git push origin v0.2.0-beta.2
 Run `python tools/update-mediamtx-notices.py` from the repository root to regenerate the MediaMTX notice bundle. Commit the regenerated notice file alongside an update to the pinned MediaMTX archives.
 
 The workflow stops at a draft. Current CI packages are unsigned.
+
+## Community listing
+
+For a public freeware release, use **Downloads → Submit a file → Utilities** on X-Plane.org. Use GitHub Releases as the source for versioned platform archives and checksums. If the submission form accepts an external download link, use the specific release page. For an uploaded mirror, attach the original packages for that tag. [Downloads](https://forums.x-plane.org/files/) · [Utilities](https://forums.x-plane.org/files/category/9-utilities/)
+
+Attach the [project cover](assets/xplane-stream-cover.jpg) and a real screenshot of a stream in use. State the release version, supported packages, and tested platforms. Link the [quick start](quick-start.md) and [verification status](verification-status.md). For forum images, use JPG files at or below 1280 × 1024 pixels. [X-Plane.org image policy](https://forums.x-plane.org/announcement/2-screenshot-policy/)
+
+Laminar Research's [Third Party Announcements forum](https://community.x-plane.com/forum/28-third-party-announcements-%E2%9A%A0%EF%B8%8F/) is a separate place to announce the release and point readers to GitHub.

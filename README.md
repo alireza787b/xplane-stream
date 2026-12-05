@@ -1,5 +1,7 @@
 # X-Plane Stream
 
+<img src="docs/assets/xplane-stream-mark.png" width="104" height="104" align="right" alt="X-Plane Stream mark">
+
 Watch an X-Plane 12 view or a detached instrument in VLC on the same computer or on another device on your network. Choose what to share directly from X-Plane.
 
 **Beta** · [Download](docs/quick-start.md#download) · [Documentation](docs/README.md) · [Tested platforms](docs/verification-status.md)

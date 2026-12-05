@@ -1,5 +1,7 @@
 # X-Plane Stream documentation
 
+<img src="assets/xplane-stream-mark.png" width="88" height="88" align="right" alt="X-Plane Stream mark">
+
 ## Get started
 
 - [Quick start](quick-start.md) covers downloading, installing, and watching in VLC.
