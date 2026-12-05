@@ -173,6 +173,7 @@ std::vector<Window> findWindows(unsigned long pid) {
             const std::pair<bool, double> rank{
                 title && [title.lowercaseString hasPrefix:@"x-plane"],
                 rect.size.width * rect.size.height};
+            entry.main = rank.first;
             if (rank > best) {
                 best = rank;
                 mainIndex = result.size();

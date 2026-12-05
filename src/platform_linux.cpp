@@ -261,8 +261,11 @@ std::vector<Window> findWindows(unsigned long pid) {
             const auto location = reply(xcb_translate_coordinates_reply(
                 x, xcb_translate_coordinates(x, window, root, 0, 0), nullptr));
             if (!info || !visible(*info) || info->override_redirect || !size || !location) continue;
-            result.push_back({std::to_string(window), titleOf(x, window, netName, utf8),
-                              {location->dst_x, location->dst_y, size->width, size->height}, false});
+            auto title = titleOf(x, window, netName, utf8);
+            const bool visual = title.starts_with("X-Plane") || title.starts_with("X-System");
+            if (title == "X-Plane Stream") continue;
+            result.push_back({std::to_string(window), std::move(title),
+                              {location->dst_x, location->dst_y, size->width, size->height}, visual});
         }
     }
     auto area = [](const Window& window) {

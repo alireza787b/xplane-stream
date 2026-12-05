@@ -252,6 +252,7 @@ struct Controller::State {
     std::map<std::string, std::unique_ptr<Feed>> feeds;
     std::set<std::string> attemptedAutostart;
     std::vector<Monitor> layout;
+    bool layoutKnown{};
     std::unique_ptr<Server> server;
     std::string message;
     bool stopping{};
@@ -291,9 +292,13 @@ struct Controller::State {
             else ++titleCount[window.title];
         }
         std::set<std::string> present;
+        std::set<int> matchedDisplays;
+        int visualNumber{};
         bool dirty{};
         for (const auto& window : windows) {
             const int monitor = monitorFor(window, layout);
+            if (monitor >= 0) matchedDisplays.insert(monitor);
+            if (window.main) ++visualNumber;
             const bool uniqueInstrument = !window.main && titleCount[window.title] == 1;
             const bool stableMain = window.main && (mainCount == 1 || monitor >= 0);
             std::string base;
@@ -322,7 +327,7 @@ struct Controller::State {
             feed.row.key = key;
             feed.row.window = window;
             feed.row.label = stableMain && monitor >= 0 ? "Display " + std::to_string(monitor + 1) :
-                (window.main && mainCount == 1 ? "Simulator" : window.title);
+                (window.main ? (mainCount == 1 ? "Simulator" : "Simulator view " + std::to_string(visualNumber)) : window.title);
             if (!fresh) continue;
             const auto prior = settings.views.find(key);
             if (prior != settings.views.end()) {
@@ -339,7 +344,24 @@ struct Controller::State {
                 }
             }
             feed.row.status = "Off";
-            if (!key.starts_with("session:") && feed.row.settings.autostart && attemptedAutostart.insert(key).second) {
+        }
+        for (const auto& monitor : layout) {
+            if (matchedDisplays.contains(monitor.index)) continue;
+            const auto key = "unavailable:" + std::to_string(monitor.index);
+            present.insert(key);
+            if (!feeds.contains(key)) feeds.emplace(key, std::make_unique<Feed>());
+            auto& row = feeds.at(key)->row;
+            row.key = key;
+            row.label = "Display " + std::to_string(monitor.index + 1);
+            row.window.bounds = monitor.bounds;
+            row.window.main = true;
+            row.status = "No independent window";
+            row.available = false;
+        }
+        for (auto& [key, handle] : feeds) {
+            auto& feed = *handle;
+            if (layoutKnown && present.contains(key) && feed.row.available &&
+                !key.starts_with("session:") && feed.row.settings.autostart && attemptedAutostart.insert(key).second) {
                 feed.row.selected = true;
                 feed.row.status = "Starting";
             }
@@ -465,6 +487,7 @@ void Controller::monitors(std::vector<Monitor> values) {
             }
         }
         s->layout = values;
+        s->layoutKnown = true;
     });
 }
 

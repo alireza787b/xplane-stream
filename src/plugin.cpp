@@ -174,6 +174,7 @@ void drawViews(const Snapshot& info, Rect f) {
         text(f.l + 32, y + 11, std::to_string(row.window.bounds.width) + " x " +
             std::to_string(row.window.bounds.height) + "  |  " + row.status,
             row.live ? green : secondary, f.r - f.l - 370);
+        if (!row.available) continue;
         button({f.r - 321, y + 10, f.r - 266, y + 38}, row.selected ? "On" : "Off",
                [row] { controller->toggle(row); }, row.selected);
         button({f.r - 257, y + 10, f.r - 162, y + 38}, profiles[row.settings.profile], [row] {
@@ -439,6 +440,7 @@ PLUGIN_API void XPluginDisable() {
 }
 
 PLUGIN_API void XPluginStop() {
+    if (controller) XPluginDisable();
     if (window) XPLMDestroyWindow(window);
     if (menu) XPLMDestroyMenu(menu);
     if (menuIndex >= 0) XPLMRemoveMenuItem(XPLMFindPluginsMenu(), menuIndex);

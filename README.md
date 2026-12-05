@@ -2,7 +2,9 @@
 
 Stream the X-Plane 12 simulator window and detached instrument windows as H.264. Open the streams in VLC over RTSP, or send MPEG-TS over UDP to a configured receiver. Each stream is video only.
 
-> **Development preview.** Windows capture and plugin loading have been verified separately. Full simulator, VLC, and clean-install acceptance tests are still in progress. Native Wayland windows are currently unavailable.
+> **Development preview.** The windowed simulator and a detached GPS played on Windows. The cross-platform build packages and [verification status](docs/verification-status.md) are available. Native Wayland windows are currently unavailable.
+
+![The Streams panel with the simulator and detached GPS live](docs/screenshots/stream-panel.png)
 
 ## Install
 
@@ -26,6 +28,8 @@ For UDP, set the view's destination to the receiver's IPv4 address and UDP port.
 Use the view settings to adjust quality, path, transport, or autostart. Reduce resolution or frame rate if simulation or playback performance suffers. The encoder uses hardware when supported and falls back to software H.264 when needed.
 
 If VLC connects but playback stalls, set it to use RTSP over TCP. If X-Plane cannot start streaming, check the plugin status and X-Plane's **Log.txt**. Keep the simulator window open so the capture helper can see it. Plugin preferences are stored in **Output/preferences/X-Plane Stream.cfg**.
+
+![The detached GPS playing in VLC](docs/screenshots/vlc-gps.png)
 
 ## Build and package
 
