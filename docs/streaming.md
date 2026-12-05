@@ -1,5 +1,7 @@
 # Stream settings and app integration
 
+[Documentation index](README.md) · [RTSP](#rtsp) · [UDP](#udp-push) · [Presets](#quality-presets) · [Custom quality](#custom-quality) · [Capture behavior](#capture-behavior)
+
 ## RTSP
 
 RTSP is the default. Start one or more views in X-Plane, then open a view's address in a player or receiver. Each enabled view has its own path on the shared TCP port, initially `8554`. Two viewers can use the same address at the same time.
@@ -22,18 +24,43 @@ An RTSP client should request TCP transport. The content is H.264 video.
 
 Use **Edit → UDP push** when the receiver controls the UDP port. Enter the receiver's IPv4 address and port, then select **Apply**. For a local test use receiver `127.0.0.1` and port `5000`. Open `udp://@:5000` in the receiver. The stream is H.264 in MPEG-TS, sent to one destination. Set up a listener before enabling the view and permit inbound UDP where needed.
 
-## Quality and startup
+## Quality presets
 
 | Profile | Maximum output size | Frame rate | Target video bitrate |
 | --- | --- | ---: | ---: |
 | Light | 1280 × 720 | 30 fps | 3 Mb/s |
 | Balanced | 1920 × 1080 | 30 fps | 6 Mb/s |
 | Smooth | 1920 × 1080 | 60 fps | 10 Mb/s |
-| Custom | Up to 3840 × 2160 | 1–60 fps | 100–50,000 kb/s |
 
-The image keeps its aspect ratio, and a small source stays at its native size or is rounded down to even dimensions. Hardware encoding is tried first, with software H.264 as a fallback. If simulation slows down, try Light or enable fewer sources.
+Start with **Balanced**. Try **Light** if playback stutters or you want to run more feeds. Try **Smooth** for a moving outside view when your simulator and network can keep up.
 
-Change quality, transport, or path with **Edit**. Changes restart the affected stream. Network settings apply to the shared RTSP listener. **Autostart** is off by default and can be enabled for an individual source. Settings live in `Output/preferences/X-Plane Stream.cfg`.
+## Custom quality
+
+1. In the Streams panel, choose **Edit** on the view you want to change.
+2. Click the quality setting until it says **Custom**. Four fields appear.
+3. Use **Backspace** to clear the old numbers, enter your values, and select **Apply**. An active stream restarts with the new settings.
+
+Each view saves its own Custom values. Select **Custom** again to return to them after using a built-in preset.
+
+| Field | What it controls |
+| --- | --- |
+| **Max width** and **Max height** | The largest the streamed picture can be, in pixels. Enter any width up to 3840 and height up to 2160. The plugin fits the view inside that box, preserves its shape, and avoids enlarging small sources. It uses even output dimensions for H.264. |
+| **FPS** | The target frames per second, from 1 to 60. Higher values make motion smoother and take more encoding work. Set it near the rate your simulator can sustain. |
+| **Bitrate kb/s** | The target video bitrate, from 100 to 50,000 kilobits per second. Enter `6000` for 6 Mb/s. More bitrate can preserve cockpit text and scenery detail, especially during motion. It also uses more network capacity. |
+
+### Example custom presets
+
+| Preset to enter | Max width | Max height | FPS | Bitrate kb/s |
+| --- | ---: | ---: | ---: | ---: |
+| Sharper cockpit text | 1920 | 1080 | 30 | 8000 |
+| Smoother outside view at a smaller size | 1280 | 720 | 60 | 6000 |
+| A small GPS or instrument on a phone | 800 | 800 | 20 | 1500 |
+
+Change one field at a time and check the result in your player. If the picture looks blocky, increase bitrate or reduce the size. If X-Plane slows down, reduce frame rate or output size first. If several viewers use the same stream, allow network capacity for each viewer. The plugin tries hardware encoding first and can fall back to software H.264.
+
+## What applying settings changes
+
+Quality, transport, and path are per view. Changing them restarts that stream. The **Network** settings apply to the shared RTSP listener. **Autostart** is off by default and can be enabled for an individual view. Preferences are stored in `Output/preferences/X-Plane Stream.cfg`.
 
 ## Capture behavior
 

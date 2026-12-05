@@ -24,6 +24,7 @@ int main() {
     gps.udp = true;
     check(!valid(gps));
     gps.udpHost = "127.0.0.1";
+    gps.custom = {800, 800, 20, 1500};
     check(valid(gps));
 
     const auto path = std::filesystem::current_path() / "settings-roundtrip.cfg";
@@ -35,4 +36,9 @@ int main() {
     std::filesystem::remove(path);
     check(loaded.bind == config.bind && loaded.rtspPort == 8554);
     check(loaded.views.at("instrument:GPS #1").udpHost == gps.udpHost);
+    auto restored = loaded.views.at("instrument:GPS #1");
+    check(restored.profile == 1 && quality(restored).fps == 30);
+    restored.profile = 3;
+    const auto custom = quality(restored);
+    check(custom.width == 800 && custom.height == 800 && custom.fps == 20 && custom.kbps == 1500);
 }

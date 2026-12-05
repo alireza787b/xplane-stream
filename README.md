@@ -2,7 +2,7 @@
 
 Watch an X-Plane 12 view or a detached instrument in VLC on the same computer or on another device on your network. Choose what to share directly from X-Plane.
 
-**Preview** · [Download instructions](docs/quick-start.md#download) · [Tested platforms](docs/verification-status.md)
+**Preview** · [Download](docs/quick-start.md#download) · [Documentation](docs/README.md) · [Tested platforms](docs/verification-status.md)
 
 ![X-Plane Stream with the main simulator window and GPS streaming](docs/screenshots/stream-panel.png)
 

@@ -22,8 +22,9 @@ using namespace stream;
 constexpr auto name = "X-Plane Stream";
 constexpr auto signature = "com.alireza787b.xplane-stream";
 constexpr auto copyright = "Copyright 2026";
-constexpr auto author = "Alireza Ghaderi";
+constexpr auto author = "Alireza787b";
 constexpr auto repository = "https://github.com/alireza787b/xplane-stream";
+constexpr auto documentation = "https://github.com/alireza787b/xplane-stream/tree/main/docs";
 constexpr auto linkedin = "https://www.linkedin.com/in/alireza787b/";
 constexpr std::array profiles{"Light", "Balanced", "Smooth", "Custom"};
 constexpr std::array<float, 3> white{0.95f, 0.96f, 0.97f};
@@ -110,6 +111,11 @@ void link(int x, int baseline, const std::string& label, const char* url) {
     }});
 }
 
+void drawFooter(Rect f) {
+    text(f.l + 20, f.b + 17, copyright, secondary);
+    link(f.l + 20 + measure(copyright) + 7, f.b + 17, author, linkedin);
+}
+
 void page(Panel::Page destination) {
     panel.page = destination;
     panel.focus = -1;
@@ -128,7 +134,7 @@ void editView(const Row& row) {
     panel.path = row.settings.path;
     panel.host = row.settings.udpHost;
     panel.receiverPort = std::to_string(row.settings.udpPort);
-    const auto q = quality(row.settings);
+    const auto& q = row.settings.custom;
     panel.width = std::to_string(q.width);
     panel.height = std::to_string(q.height);
     panel.fps = std::to_string(q.fps);
@@ -210,8 +216,7 @@ void drawViews(const Snapshot& info, Rect f) {
         button({f.r - 160, f.b + 17, f.r - 133, f.b + 39}, "^", [] { --panel.scroll; });
         button({f.r - 127, f.b + 17, f.r - 100, f.b + 39}, "v", [] { ++panel.scroll; });
     }
-    text(f.l + 20, f.b + 17, copyright, secondary);
-    link(f.l + 20 + measure(copyright) + 7, f.b + 17, author, linkedin);
+    drawFooter(f);
     button({f.r - 83, f.b + 9, f.r - 20, f.b + 33}, "About", [] { page(Panel::Page::about); });
 }
 
@@ -303,10 +308,19 @@ void drawAbout(Rect f) {
     const int middle = (f.b + f.t) / 2;
     const std::string release = std::string("Version ") + version;
     const std::string details = std::string("Build ") + revision + "  /  Apache-2.0";
-    text(center - measure(release) / 2, middle + 23, release);
-    text(center - measure(details) / 2, middle - 2, details, secondary);
-    constexpr auto label = "GitHub repository";
-    link(center - measure(label) / 2, middle - 41, label, repository);
+    constexpr auto purpose = "Video streaming for X-Plane 12";
+    text(center - measure(purpose) / 2, middle + 45, purpose);
+    text(center - measure(release) / 2, middle + 16, release);
+    text(center - measure(details) / 2, middle - 7, details, secondary);
+
+    constexpr auto projectLabel = "GitHub repository";
+    constexpr auto guideLabel = "Documentation";
+    constexpr int gap = 26;
+    const int projectWidth = measure(projectLabel);
+    const int left = center - (projectWidth + gap + measure(guideLabel)) / 2;
+    link(left, middle - 44, projectLabel, repository);
+    link(left + projectWidth + gap, middle - 44, guideLabel, documentation);
+    drawFooter(f);
 }
 
 void draw(XPLMWindowID self, void*) {
@@ -323,7 +337,8 @@ void draw(XPLMWindowID self, void*) {
     case Panel::Page::about: drawAbout(f); break;
     }
     const auto& message = panel.status.empty() && panel.page != Panel::Page::about ? info.message : panel.status;
-    const int messageY = panel.page == Panel::Page::views ? f.b + 40 : f.b + 20;
+    const bool footer = panel.page == Panel::Page::views || panel.page == Panel::Page::about;
+    const int messageY = f.b + (footer ? 40 : 20);
     if (!message.empty()) text(f.l + 20, messageY, message, amber, f.r - f.l - 115);
 }
 

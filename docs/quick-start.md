@@ -1,5 +1,7 @@
 # Your first stream
 
+[Documentation index](README.md)
+
 You'll need X-Plane 12.04 or later and [VLC](https://www.videolan.org/vlc/). Start with both apps on the same computer. Once you can see the picture there, try your phone.
 
 ## Download
@@ -68,3 +70,5 @@ Click a supported instrument to open its floating panel, then use its pop-out bu
 ![The detached GPS playing in VLC](screenshots/vlc-gps.png)
 
 When you finish, turn the source off or select **Stop all**. Closing the Streams panel keeps active streams running.
+
+If you want a different size, frame rate, or bitrate, see the [example custom presets](streaming.md#example-custom-presets).

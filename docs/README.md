@@ -1,0 +1,20 @@
+# X-Plane Stream documentation
+
+## Get started
+
+- [Quick start](quick-start.md) covers downloading, installing, and watching in VLC.
+- [Watch on your phone](quick-start.md#watch-on-your-phone) explains which address to use on the same network.
+- [Troubleshooting](troubleshooting.md) covers permissions, missing views, and playback.
+
+## Configure streams
+
+- [Stream settings and app integration](streaming.md) covers RTSP, UDP, ports, and per-view controls.
+- [Quality presets](streaming.md#quality-presets) compares Light, Balanced, and Smooth.
+- [Custom quality](streaming.md#custom-quality) explains each field and gives presets you can enter.
+
+## Develop and release
+
+- [Build from source](build.md)
+- [Platform verification](verification-status.md) and [manual test checklist](manual-verification.md)
+- [Release workflow](releasing.md)
+- [Contributing](../CONTRIBUTING.md)
