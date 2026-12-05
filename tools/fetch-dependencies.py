@@ -10,8 +10,8 @@ import zipfile
 
 
 SDK = (
-    "https://developer.x-plane.com/wp-content/plugins/code-sample-generation/sdk_zip_files/XPSDK430.zip",
-    "b9875ab27b593927b4f9b3e0ddfffe7401ee5dce6d86b50aea0da65f70ff7816",
+    "https://github.com/X-Plane/xpsdk/releases/download/xpsdk_4.4.0-r2/XPSDK440-r2.zip",
+    "f27e8b5cd9d07d9c907709380fefe9f12b3d8a650855400bba7026ffbc3a4a74",
 )
 FFMPEG_SOURCES = {
     "ffmpeg-8.1.2.tar.xz": (
@@ -83,7 +83,7 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     windows = args.platform.startswith("windows")
     if args.sdk_only:
-        sdk = fetch(output, "XPSDK430.zip", *SDK)
+        sdk = fetch(output, "XPSDK440-r2.zip", *SDK)
         unpack(sdk, output, windows_zip=windows)
         return
     version = "v1.22.1"

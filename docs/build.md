@@ -1,6 +1,6 @@
 # Build and package
 
-CMake 3.24 or newer and a C++20 compiler are required. The CI matrix builds Windows x64 with Visual Studio 2022, Linux x64 with GCC, and Apple Silicon and Intel macOS with Apple Clang. Use MSVC and the Windows SDK on Windows, Xcode on macOS, and `pkg-config` plus the XCB, XCB Composite, and XCB Res development packages on Linux.
+CMake 3.22 or newer and a C++20 compiler are required. The CI matrix builds Windows x64 with Visual Studio 2022, Linux x64 with GCC, and Apple Silicon and Intel macOS with Apple Clang. Use MSVC and the Windows SDK on Windows, Xcode on macOS, and `pkg-config` plus the XCB, XCB Composite, and XCB Res development packages on Linux.
 
 ## Build the plugin
 
@@ -14,7 +14,7 @@ ctest --test-dir build -C Release --output-on-failure
 cmake --install build --prefix stage --config Release
 ```
 
-The SDK fetch verifies the SHA-256 of Laminar Research's SDK 4.3.0 archive. To use an existing SDK, point `XPLANE_SDK` to the directory containing its `CHeaders` and `Libraries` directories.
+The SDK fetch verifies the SHA-256 of Laminar Research's SDK 4.4.0-r2 archive. To use an existing SDK, point `XPLANE_SDK` to the directory containing its `CHeaders` and `Libraries` directories.
 
 The staged `X-Plane Stream` folder has a platform subfolder containing `X-Plane Stream.xpl` and a `bin` folder containing the capture helper. For local development, put compatible FFmpeg and MediaMTX executables named `ffmpeg` and `mediamtx` beside the capture helper, with the `.exe` extension on Windows. The plugin uses an FFmpeg build with `libx264`, RTSP networking, and optional platform hardware encoders.
 
