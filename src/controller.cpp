@@ -25,6 +25,12 @@ using namespace std::chrono_literals;
 namespace stream {
 namespace {
 using Clock = std::chrono::steady_clock;
+#ifdef __APPLE__
+// Let the helper report its bounded discovery, capture startup, and first-frame errors.
+constexpr auto captureStartupTimeout = 55s;
+#else
+constexpr auto captureStartupTimeout = 10s;
+#endif
 
 std::filesystem::path executable(const std::filesystem::path& directory, const std::string& name) {
 #ifdef _WIN32
@@ -211,6 +217,7 @@ struct Feed {
         encoderLog += diagnostics;
         if (encoderLog.size() > 4096) encoderLog.erase(0, encoderLog.size() - 4096);
         if (!encoder.running()) {
+            appendLog(captureLog, captureDiagnostic);
             if (!software && !softwareRetried && captureLog.empty()) {
                 capture.stop();
                 software = softwareRetried = true;
@@ -221,6 +228,7 @@ struct Feed {
                 recentLine(encoderLog, server ? server->secret : "", "The encoder stopped. Try again.")));
         }
         if (!capture.running()) {
+            appendLog(captureLog, captureDiagnostic);
             throw std::runtime_error(recentLine(captureLog, "", "The selected source stopped."));
         }
         if (!diagnostics.empty() && encoderLog.find("progress=continue") != std::string::npos) {
@@ -228,7 +236,10 @@ struct Feed {
             heartbeat = Clock::now();
             row.status = software ? "Streaming (software)" : "Streaming";
         }
-        if (Clock::now() - heartbeat > 10s) throw std::runtime_error("No video output. Restore the source and retry.");
+        const auto now = Clock::now();
+        if (row.live ? now - heartbeat > 10s : now - started > captureStartupTimeout) {
+            throw std::runtime_error("No video output. Restore the source and retry.");
+        }
     }
 };
 

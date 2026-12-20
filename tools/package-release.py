@@ -41,6 +41,18 @@ def smoke_test(archive, platform_dir, suffix, version):
             raise SystemExit("Archive VERSION does not match its filename")
         subprocess.run([sys.executable, str(plugin / "tools" / "xplane-stream.py"), "--help"],
                        check=True, stdout=subprocess.DEVNULL)
+        if platform_dir == "mac_x64":
+            helper = plugin / "bin" / "xplane-stream-capture"
+            probe = subprocess.run([str(helper), "--check-window-server"], timeout=15)
+            if probe.returncode == 77:
+                print("WindowServer smoke test skipped because the runner has no desktop session.")
+            else:
+                probe.check_returncode()
+            libraries = subprocess.check_output(
+                ["otool", "-L", str(plugin / platform_dir / "X-Plane Stream.xpl")], text=True,
+            )
+            if "ScreenCaptureKit.framework" in libraries:
+                raise SystemExit("ScreenCaptureKit must be linked only into the capture helper")
         subprocess.run(
             [sys.executable, str(Path(__file__).with_name("check-media.py")), str(plugin / "bin")],
             check=True,

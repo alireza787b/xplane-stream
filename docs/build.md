@@ -2,7 +2,9 @@
 
 For applications that drive an installed plugin, see the [CLI integration guide](automation.md#developer-integration). The `stream-control` CTest runs the bundled CLI against the controller without starting X-Plane. It is included when CMake finds Python 3.8 or newer.
 
-CMake 3.22 or newer and a C++20 compiler are required. The CI matrix builds Windows x64 with Visual Studio 2022, Linux x64 with GCC, and Apple Silicon and Intel macOS with Apple Clang. Use MSVC and the Windows SDK on Windows, Xcode on macOS, and `pkg-config` plus the OpenGL, GLib, XCB, XCB Composite, and XCB Res development packages on Linux.
+CMake 3.22 or newer and a C++20 compiler are required. The CI matrix builds Windows x64 with Visual Studio 2022, Linux x64 with GCC, and Apple Silicon and Intel macOS with Apple Clang. Use MSVC and the Windows SDK on Windows, Xcode on macOS, and `pkg-config` plus the OpenGL, GLib, XCB, XCB Composite, and XCB Res development packages on Linux. Install `xvfb` and `xauth` to run the Linux capture test.
+
+On macOS, ScreenCaptureKit lives in the capture executable. Its main thread opens the helper's own WindowServer connection before querying sources or starting a stream. The simulator module enumerates window metadata and leaves pixel capture to the helper. Run `xplane-stream-capture --check-window-server` from the plugin's `bin` folder to test this startup step without requesting screen recording. Exit code 77 means the process has no desktop session.
 
 ## Build the plugin
 

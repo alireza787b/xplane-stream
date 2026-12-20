@@ -10,6 +10,12 @@ Open a flight before looking for **Plugins**. Check that the folder is **X-Plane
 - **macOS.** Open **System Settings → Privacy & Security → Screen & System Audio Recording** (or **Screen Recording** on earlier versions). Follow the prompt for X-Plane or its capture helper, then reopen X-Plane.
 - **Linux.** Choose an **X11** session at sign-in. Native Wayland windows are currently unavailable. If Copy is unavailable, you can still read and type the address shown in the plugin. The clipboard action uses `xclip` or `wl-copy` where available.
 
+## macOS capture stops when you enable a view
+
+If the log contains `CGS_REQUIRE_INIT` or `did_initialize`, update the whole plugin folder to Beta 3 or newer so the updated capture helper is installed. Start X-Plane from a signed-in macOS desktop, load a flight, and try the main simulator view. Follow any screen recording prompt, then reopen X-Plane if macOS asks you to.
+
+If the stream still fails, report the version from **About**, the macOS version, whether X-Plane stayed open, and the stream status. If macOS created a crash report, include the process name and the crashed thread's stack. This identifies whether the capture helper or the simulator exited.
+
 ## An instrument is missing or the picture is black
 
 Restore any minimized source. Move the instrument into its own desktop window using X-Plane's pop-out control. Wait a moment for the list to refresh. Desktops, docked panels, and sources without a confirmed independent window do not get a separate stream.

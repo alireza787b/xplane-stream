@@ -29,6 +29,13 @@ T number(std::string_view input, T minimum, T maximum) {
 
 int main(int argc, char** argv) {
     try {
+#ifdef __APPLE__
+        if (argc == 2 && std::string_view(argv[1]) == "--check-window-server") {
+            if (stream::initializeCaptureDesktop()) return 0;
+            std::cerr << "Capture: No macOS desktop session.\n";
+            return 77;
+        }
+#endif
         if (argc != 6) {
             throw std::runtime_error("Usage: xplane-stream-capture PID WINDOW_ID WIDTH HEIGHT FPS");
         }
