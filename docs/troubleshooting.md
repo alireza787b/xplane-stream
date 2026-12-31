@@ -22,11 +22,14 @@ Restore any minimized source. Move the instrument into its own desktop window us
 
 ## Remote Desktop disconnected
 
-On Windows, X-Plane can stop producing frames when the remote session
-disconnects. Reconnect to the same desktop, restore the simulator and turn
-**Simulator** on again if it is off. Wait for **Streaming**, then check the
-[local link](quick-start.md#watch-on-this-computer). For WSL, start the
-Windows publisher before starting a relay on the same port.
+On Windows a locked session can still say **Connected**. Beta 3 can repeat
+the last picture even when the panel says **Streaming**.
+
+1. Return to the same Windows session. Unlock it and keep X-Plane visible.
+2. Switch **Simulator** off and on. For WSL, start the Windows publisher
+   before starting a relay on the same port.
+3. Open the [local link](quick-start.md#watch-on-this-computer), change
+   camera views and confirm the player follows before resuming tracking.
 
 ## VLC cannot play the link
 
