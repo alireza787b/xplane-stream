@@ -178,8 +178,10 @@ struct Feed {
 #ifdef __APPLE__
             arguments.insert(arguments.end(), {"-c:v", "h264_videotoolbox", "-realtime", "1", "-allow_sw", "0"});
 #else
+            // NVENC's no-reordering flag still permits FFmpeg to queue
+            // completed frames. Drain each output immediately for live view.
             arguments.insert(arguments.end(), {"-c:v", "h264_nvenc", "-preset", "p2", "-tune", "ull",
-                "-zerolatency", "1"});
+                "-zerolatency", "1", "-delay", "0"});
 #endif
         }
         if (row.settings.udp) {

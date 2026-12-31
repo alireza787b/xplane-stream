@@ -6,6 +6,7 @@
 
 - [Quick start](quick-start.md) covers downloading, installing, and watching in VLC.
 - [Watch on your phone](quick-start.md#watch-on-your-phone) explains which address to use on the same network.
+- [PixEagle camera setup](https://github.com/alireza787b/PixEagle/blob/main/docs/WINDOWS_SITL_XPLANE.md) connects the local view to the tracking dashboard.
 - [Troubleshooting](troubleshooting.md) covers permissions, missing views, and playback.
 
 ## Configure streams
