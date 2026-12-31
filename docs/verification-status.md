@@ -24,6 +24,15 @@ Balanced used NVIDIA NVENC for both streams. FFmpeg reported H.264 at 30 fps for
 
 Each row is one 25-second windowed sample from the X-Plane Web API. Viewer activity and foreground focus varied. A controlled streams-off baseline, dropped-frame counts, wired-LAN latency, and an hour-long soak are still needed to evaluate the performance targets. Use [the frame-time sampler](../tools/sample-frame-time.py) with a flight loaded and the local Web API available.
 
+## NVENC output delay
+
+On Windows 11 with an RTX 3080 Ti and bundled FFmpeg 8.1.2, a 30 fps
+timestamp pattern reached a local RTSP decoder in a median 103 ms,
+39 ms with `-delay 0`, then 102 ms after restoring the original options.
+Each run measured 20 seconds after warmup. This excludes desktop capture
+and browser rendering. Repeat on Linux and other NVIDIA GPUs. Check frame
+rate, missing sequence numbers and software fallback under load.
+
 ## Windows desktop loss check
 
 1. With X-Plane visible in an unlocked session, start a local stream. Check a camera change in a player.
