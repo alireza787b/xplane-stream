@@ -41,6 +41,16 @@ bool ownsWindow(HWND window, unsigned long pid) {
     return GetWindowThreadProcessId(window, &owner) && owner == pid;
 }
 
+// A connected RDP session can still be locked. Graphics Capture may keep
+// supplying the last image with advancing timestamps on an inactive desktop.
+bool onInputDesktop() {
+    BOOL active = FALSE;
+    DWORD size{};
+    const auto desktop = GetThreadDesktop(GetCurrentThreadId());
+    return desktop && GetUserObjectInformationW(desktop, UOI_IO, &active, sizeof(active), &size)
+           && active;
+}
+
 struct Enumeration {
     unsigned long pid;
     std::vector<Window> windows;
@@ -176,6 +186,16 @@ void captureWindow(const std::string& id, unsigned long pid, int width, int heig
         auto lastFrame = next;
         bool received = false;
         while (ownsWindow(window, pid) && IsWindowVisible(window) && !IsIconic(window)) {
+            if (!onInputDesktop()) {
+                // Allow a brief secure-desktop prompt. Never feed cached pixels
+                // to the encoder while the simulator desktop is unavailable.
+                received = false;
+                if (std::chrono::steady_clock::now() - lastFrame > 4s) {
+                    throw std::runtime_error("Return to the unlocked simulator desktop and restart streaming.");
+                }
+                std::this_thread::sleep_for(100ms);
+                continue;
+            }
             Direct3D11CaptureFrame latest{nullptr};
             // Acquire only the newest frame in the bounded pool.
             for (int i = 0; i < 3; ++i) {
