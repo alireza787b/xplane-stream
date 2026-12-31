@@ -44,20 +44,35 @@ If **X-Plane Stream** is already installed, close X-Plane and move the old plugi
 ## Watch on this computer
 
 1. Open a flight in X-Plane. Choose **Plugins → X-Plane Stream → Open streams**.
-2. Next to **Simulator**, select **Off** to turn the stream on. Leave the quality setting on **Balanced**. Wait for **Streaming**.
-3. Select **Link**, then **Copy** beside **This computer**.
-4. Open VLC. On Windows and Linux, choose **Media → Open Network Stream**. On Mac, choose **File → Open Network**. Paste the copied address and select **Play** or **Open**.
+2. Select **Network**. Cycle the setting under **Listen on** to **This computer only**. Select **Apply**.
+3. Use **Balanced** for VLC or **Light** for a lower-resolution feed. On the **Simulator** row, click **Off** once to switch it on. Wait for **Streaming**.
+4. Select **Link**, then **Copy** beside **This computer**. Close the panel with the red button so it stays out of the picture.
+5. In VLC, choose **Media → Open Network Stream** on Windows or Linux, or **File → Open Network** on Mac. Paste the address and select **Play** or **Open**.
 
 The default main view address is `rtsp://127.0.0.1:8554/display-1` when you use VLC on the X-Plane computer.
 
-![The X-Plane Stream dialog showing two active views](screenshots/stream-panel.png)
+![Simulator row with arrows to Streaming, Link and the On toggle](screenshots/simulator-live.png)
+
+<details>
+<summary>Show the menu, start button and local link</summary>
+
+![Find Open streams under Plugins](screenshots/simulator-open.png)
+
+![Check Network, quality and the Off button](screenshots/simulator-publish.png)
+
+![Copy the local RTSP address and close the panel](screenshots/simulator-link.png)
+
+</details>
+
+To stop one stream, reopen the panel and click **On** in that row. For
+Remote Desktop, [keep the simulator session active](troubleshooting.md#remote-desktop-disconnected).
 
 The first start may ask for permission. See [the Windows firewall and macOS Screen Recording steps](troubleshooting.md#first-time-permissions).
 
 ## Watch on your phone
 
 1. Connect the phone to the same home or school network as the X-Plane computer.
-2. In X-Plane, keep the stream on. Select **Link** and use the **LAN** row for Wi-Fi or Ethernet.
+2. On a trusted network, open **Network**, select **This computer and LAN** or the matching adapter and choose **Apply**. Anyone on that network can watch without a password. Wait for **Streaming**, then open **Link** and use the **LAN** row.
 3. Open VLC on the phone and find **Open Network Stream**. Enter the full address shown in the LAN row, including `rtsp://`, the port, and the final path.
 4. If the phone asks VLC for access to the local network, allow it. If the stream still cannot connect, [check the network steps](troubleshooting.md#the-phone-cannot-connect).
 

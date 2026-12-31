@@ -20,6 +20,14 @@ If the stream still fails, report the version from **About**, the macOS version,
 
 Restore any minimized source. Move the instrument into its own desktop window using X-Plane's pop-out control. Wait a moment for the list to refresh. Desktops, docked panels, and sources without a confirmed independent window do not get a separate stream.
 
+## Remote Desktop disconnected
+
+On Windows, X-Plane can stop producing frames when the remote session
+disconnects. Reconnect to the same desktop, restore the simulator and turn
+**Simulator** on again if it is off. Wait for **Streaming**, then check the
+[local link](quick-start.md#watch-on-this-computer). For WSL, start the
+Windows publisher before starting a relay on the same port.
+
 ## VLC cannot play the link
 
 Check that the row says **Streaming**, then copy the link again. If playback hangs on connect, try enabling RTSP over TCP in VLC. Keep X-Plane open. If the plugin reports that the port is in use, open **Network**, change the RTSP port to the suggested free port, and copy the updated link.
