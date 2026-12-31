@@ -1,12 +1,11 @@
-# Your first stream
+# Watch X-Plane on your computer
 
-[Documentation index](README.md)
-
-You'll need X-Plane 12.04 or later and [VLC](https://www.videolan.org/vlc/). Start with both apps on the same computer. Once you can see the picture there, try your phone.
+You need X-Plane 12.04 or newer and [VLC](https://www.videolan.org/vlc/).
+Already have a link? [Play it in VLC](#play-the-link-in-vlc).
 
 ## Download
 
-Open [GitHub Releases](https://github.com/alireza787b/xplane-stream/releases) and choose the first release. A beta has GitHub's **Pre-release** badge. Under **Assets**, download the package that matches the computer running X-Plane.
+Open [Releases](https://github.com/alireza787b/xplane-stream/releases). Under **Assets** in the newest release, choose the file for your computer.
 
 | Your computer | File ending |
 | --- | --- |
@@ -17,16 +16,16 @@ Open [GitHub Releases](https://github.com/alireza787b/xplane-stream/releases) an
 
 On a Mac, **Apple menu → About This Mac** shows either **Chip** (Apple Silicon) or **Processor** (Intel). macOS requires version 13 or later. [Check current platform validation.](verification-status.md)
 
-For development testing before a release is public, sign in to GitHub and open the [successful builds](https://github.com/alireza787b/xplane-stream/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess). Open the most recent run and scroll to **Artifacts**. Choose the entry matching your system. Its download contains the platform package inside an extra ZIP. Extract that ZIP first, then extract the package inside it. Automated macOS artifacts are unsigned previews.
-
 ## Install
 
 1. Close X-Plane.
 2. Extract the package. On Windows, right-click the ZIP and choose **Extract All**. On a Mac, double-click the package.
 3. Open the folder where you normally start X-Plane. Inside it, open **Resources**, then **plugins**.
-4. Move the extracted **X-Plane Stream** folder into **plugins**. Keep the whole folder together.
+4. If you see an old **X-Plane Stream** folder, move just that folder outside X-Plane as a backup.
+5. Move the extracted **X-Plane Stream** folder into **plugins**. Keep the whole folder together.
 
-Your folders should look like this:
+<details>
+<summary>Check the folder layout</summary>
 
 ```text
 X-Plane 12
@@ -39,31 +38,59 @@ X-Plane 12
 
 On Linux the last folder is `lin_x64`. On either Mac it is `mac_x64`.
 
-If **X-Plane Stream** is already installed, close X-Plane and move the old plugin folder somewhere outside **plugins** before putting the new one there. That gives you a copy to move back if needed.
+</details>
 
 ## Watch on this computer
 
 1. Open a flight in X-Plane. Choose **Plugins → X-Plane Stream → Open streams**.
-2. Next to **Simulator**, select **Off** to turn the stream on. Leave the quality setting on **Balanced**. Wait for **Streaming**.
-3. Select **Link**, then **Copy** beside **This computer**.
-4. Open VLC. On Windows and Linux, choose **Media → Open Network Stream**. On Mac, choose **File → Open Network**. Paste the copied address and select **Play** or **Open**.
+2. Select **Network**. Cycle the setting under **Listen on** to **This computer only**. Select **Apply**.
+3. Use **Balanced** for VLC or **Light** for a lower-resolution feed. On the **Simulator** row, click **Off** once to switch it on. Wait for **Streaming**.
+4. Select **Link**, then **Copy** beside **This computer**. Close the panel with the red button so it stays out of the picture.
 
-The default main view address is `rtsp://127.0.0.1:8554/display-1` when you use VLC on the X-Plane computer.
+![Simulator row with arrows to Streaming, Link and the On toggle](screenshots/simulator-live.png)
 
-![The X-Plane Stream dialog showing two active views](screenshots/stream-panel.png)
+<details>
+<summary>Show the menu, start button and local link</summary>
+
+![Find Open streams under Plugins](screenshots/simulator-open.png)
+
+![Check Network, quality and the Off button](screenshots/simulator-publish.png)
+
+![Copy the local RTSP address and close the panel](screenshots/simulator-link.png)
+
+</details>
+
+### Play the link in VLC
+
+1. Open VLC. On Windows or Linux choose **Media → Open Network Stream**. On a Mac choose **File → Open Network**.
+2. Paste the address from **Link → This computer → Copy** and choose **Play** or **Open**.
+3. Change the view in X-Plane. You should see the same change in VLC.
+
+To stop one stream, reopen the panel and click **On** in that row. For
+Remote Desktop, [keep the simulator session active](troubleshooting.md#remote-desktop-disconnected).
 
 The first start may ask for permission. See [the Windows firewall and macOS Screen Recording steps](troubleshooting.md#first-time-permissions).
 
+---
+
 ## Watch on your phone
 
+<details>
+<summary>Optional local network setup</summary>
+
 1. Connect the phone to the same home or school network as the X-Plane computer.
-2. In X-Plane, keep the stream on. Select **Link** and use the **LAN** row for Wi-Fi or Ethernet.
+2. On a trusted network, open **Network**, select **This computer and LAN** or the matching adapter and choose **Apply**. Anyone on that network can watch without a password. Wait for **Streaming**, then open **Link** and use the **LAN** row.
 3. Open VLC on the phone and find **Open Network Stream**. Enter the full address shown in the LAN row, including `rtsp://`, the port, and the final path.
 4. If the phone asks VLC for access to the local network, allow it. If the stream still cannot connect, [check the network steps](troubleshooting.md#the-phone-cannot-connect).
 
 A phone needs the LAN address from the plugin. `127.0.0.1` points to the device where you enter it.
 
+</details>
+
 ## Share a detached instrument
+
+<details>
+<summary>Optional second view</summary>
 
 Click a supported instrument to open its floating panel, then use its pop-out button to move it to a separate desktop window. When that window appears in **X-Plane Stream**, enable its row and copy its own link.
 
@@ -72,3 +99,12 @@ Click a supported instrument to open its floating panel, then use its pop-out bu
 When you finish, turn the source off or select **Stop all**. Closing the Streams panel keeps active streams running.
 
 If you want a different size, frame rate, or bitrate, see the [example custom presets](streaming.md#example-custom-presets).
+
+</details>
+
+<details>
+<summary>For developers · Test an unreleased build</summary>
+
+For development testing before a release is public, sign in to GitHub and open the [successful builds](https://github.com/alireza787b/xplane-stream/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess). Open the most recent run and scroll to **Artifacts**. Choose the entry matching your system. Its download contains the platform package inside an extra ZIP. Extract that ZIP first, then extract the package inside it. Automated macOS artifacts are unsigned previews.
+
+</details>
