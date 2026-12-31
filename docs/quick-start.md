@@ -1,7 +1,7 @@
 # Watch X-Plane on your computer
 
-You need X-Plane 12.04 or newer and [VLC](https://www.videolan.org/vlc/).
-Already have a link? [Play it in VLC](#play-the-link-in-vlc).
+Use X-Plane 12.04 or newer with [VLC](https://www.videolan.org/vlc/).
+[Have a link? Play it in VLC](#play-the-link-in-vlc) · [Using PixEagle? Start with its camera guide](https://github.com/alireza787b/PixEagle/blob/main/docs/WINDOWS_SITL_XPLANE.md).
 
 ## Download
 
@@ -59,6 +59,8 @@ On Linux the last folder is `lin_x64`. On either Mac it is `mac_x64`.
 ![Copy the local RTSP address and close the panel](screenshots/simulator-link.png)
 
 </details>
+
+If you are using the ALIA lab, [return to PixEagle](https://github.com/alireza787b/PixEagle/blob/main/docs/WINDOWS_SITL_XPLANE.md#connect-pixeagle) once the stream is running.
 
 ### Play the link in VLC
 

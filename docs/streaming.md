@@ -6,6 +6,8 @@ The [command-line guide](automation.md) covers the same view and network setting
 
 ## RTSP
 
+For [first playback](quick-start.md#watch-on-this-computer) or the [PixEagle camera lab](https://github.com/alireza787b/PixEagle/blob/main/docs/WINDOWS_SITL_XPLANE.md), use the illustrated steps. The settings below are optional.
+
 RTSP is the default. Start one or more views in X-Plane, then open a view's address in a player or receiver. Each enabled view has its own path on the shared TCP port, initially `8554`. Two viewers can use the same address at the same time.
 
 - **Network → This computer and LAN** accepts viewers that can reach the listener. Use **This computer only** for host-only viewing, or choose a specific network interface.

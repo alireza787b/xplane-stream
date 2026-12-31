@@ -10,12 +10,9 @@ Watch an X-Plane 12 view or a detached instrument in VLC on the same computer or
 
 ## Quick start
 
-1. Close X-Plane. [Download the package](docs/quick-start.md#download) for your computer and extract it.
-2. Move the entire **X-Plane Stream** folder into **X-Plane 12 → Resources → plugins**.
-3. Start a flight. Open **Plugins → X-Plane Stream → Open streams**. Choose **Network → This computer only → Apply**, then turn **Simulator** on. [Show the buttons](docs/quick-start.md#watch-on-this-computer).
-4. Select **Link → Copy** on the **This computer** row. In VLC, open **Network Stream**, paste the address, and select **Play**.
-
-[See the full walkthrough, including VLC on a phone.](docs/quick-start.md)
+- [Watch on this computer](docs/quick-start.md) · Install the plugin and open your first stream in VLC.
+- [Watch on a phone](docs/quick-start.md#watch-on-your-phone) · Share a view on a trusted network.
+- [Use the camera in PixEagle](https://github.com/alireza787b/PixEagle/blob/main/docs/WINDOWS_SITL_XPLANE.md) · Start here for the parked ALIA lab.
 
 ## More ways to use it
 
