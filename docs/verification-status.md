@@ -1,5 +1,16 @@
 # Verification status
 
+## Local playback on Windows 11
+
+On December 31, 2026, X-Plane 12.4.4 and v0.2.0-beta.3 streamed the parked
+ALIA simulator window over local RTSP/TCP. The Light preset yielded
+1280 × 692 H.264 frames. PixEagle's native Windows decoder received 180
+distinct frames twice at about 30 fps. A WSL 2 browser lab also displayed
+the feed in Edge. Two Remote Desktop disconnects stopped capture. Restoring
+the session and restarting Simulator restored playback both times.
+
+## Original milestone
+
 Tested December 5, 2026 on Windows 11 with X-Plane 12.4.4, Vulkan, and an NVIDIA GeForce RTX 3080 Ti. The remote desktop session exposed one 1920 × 1080 monitor.
 
 | Original milestone | Status |
