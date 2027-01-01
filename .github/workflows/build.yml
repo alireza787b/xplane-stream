@@ -68,7 +68,7 @@ jobs:
         run: python tools/fetch-dependencies.py --platform ${{ matrix.platform }}
       - name: Set up MSYS2 for the independent FFmpeg build
         if: runner.os == 'Windows'
-        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e
         with:
           msystem: UCRT64
           install: make diffutils mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-nasm
